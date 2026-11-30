@@ -236,7 +236,14 @@
       "selection_report": "output/standard_20261125/selection/selection.json",
       "selected_from": 20,
       "selection_winner": "B_s45",
-      "note": "Chosen from twenty independently trained runs and four averaged ensembles, each re-scored on the validation traffic at three SUMO seeds. The baseline is the best of all sixty-four fixed plans the timing rules allow, measured the same way. Reported once on the test traffic. The averaged ensembles did not beat the best single run."
+      "note": "Chosen from twenty independently trained runs and four averaged ensembles, each re-scored on the validation traffic at three SUMO seeds. The baseline is the best of all sixty-four fixed plans the timing rules allow, measured the same way. Reported once on the test traffic. The averaged ensembles did not beat the best single run.",
+      "measurement_invalidated": {
+        "on": "2026-12-01",
+        "why": "The validation and test splits it was measured on shared their vehicle schedules with the training split. training/workload_library.py stated every count, window and turning split explicitly, spread departures evenly and assigned vehicle classes by largest remainder, so the workload seed changed the identifier and nothing else. All twelve validation and test workloads were training schedules with a different SUMO seed.",
+        "what_it_means": "The model was trained correctly and the run that produced it is unaffected. What is not supported is the claim about how it handles traffic it has not seen: the reported figures describe the training traffic.",
+        "fixed_by": "The generator now draws the demand level, turning splits, arrival times and vehicle mix from the seed, and ResolvedWorkload.schedule_id makes a shared schedule visible. tests/test_workload_splits.py pins both.",
+        "to_replace_it": "python evaluation/select_profile_model.py --profile standard --runs output/standard_20261125/runs --out output/holdout_20261201/selection --seeds 3"
+      }
     }
   }
 }

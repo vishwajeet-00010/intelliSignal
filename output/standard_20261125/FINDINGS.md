@@ -1,3 +1,34 @@
+> # These numbers do not mean what they say
+>
+> **Correction, 1 December 2026.** Every figure below was measured on
+> traffic the model had trained on. The validation and test splits used
+> different seeds and different names, but the same twelve vehicle
+> schedules as the training split: `training/workload_library.py` stated
+> every count, window and turning split explicitly, spread departures
+> evenly and assigned vehicle classes by largest remainder, so the
+> workload seed reached the identifier and nothing else. Nothing caught
+> it, because `workload_id` includes the seed and so differed.
+>
+> What that invalidates is the generalisation claim - "on traffic the
+> model had never been trained or selected on" - and with it the
+> comparison in section 1, because a fixed plan tuned on one split and
+> scored on a copy of it is not being tested either. The training runs
+> themselves are unaffected.
+>
+> The generator now draws the demand level, turning splits, arrival times
+> and vehicle mix from the seed; `ResolvedWorkload.schedule_id` ignores
+> the seed so a shared schedule is visible; and
+> `tests/test_workload_splits.py` fails if any split shares traffic with
+> another. `training/workload_library.split(name, holdout=True)` adds a
+> stricter benchmark that reserves whole demand patterns.
+>
+> Replacement figures have not been measured yet. The command is
+> `python evaluation/select_profile_model.py --profile standard --runs
+> output/standard_20261125/runs --out output/holdout_20261201/selection
+> --seeds 3`, and it takes about twenty minutes. Until it has run, treat
+> everything below as a record of what was measured on the training
+> traffic.
+
 # What was measured, and how the model was chosen
 
 **Date:** 25 November 2026. Every number here is read out of

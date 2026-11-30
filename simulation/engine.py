@@ -308,6 +308,11 @@ def _metrics(run, recorder: Optional[ReplayRecorder]) -> Dict[str, Any]:
         "simulation_seconds": float(summary.get("simulation_time", 0.0)),
         "measurements_agree": bool(run.crosscheck.get("completed_agree", True)),
         "crosscheck": run.crosscheck,
+        # Per approach, because an average can improve while one arm is
+        # starved. On this junction a fixed plan has measured 85 s per
+        # vehicle on one approach against 12 s on another.
+        "by_approach": delay.get("by_approach") or {},
+        "worst_approach_delay": float(delay.get("worst_approach_delay", 0.0)),
     }
 
 
@@ -584,11 +589,28 @@ def model_status(profile: str = OPERATING_PROFILE) -> Dict[str, Any]:
                             "does not show it beating a tuned fixed plan.")
         return status
     beat = float(mine) < float(baseline)
-    check("it beat the tuned fixed plan when promoted", beat,
-          "{:.2f} s of delay per requested vehicle against the plan's "
-          "{:.2f} s, on the {} traffic it had never been selected on."
-          .format(float(mine), float(baseline),
-                  measurement.get("split", "test")))
+    invalid = record.get("measurement_invalidated") or {}
+    if invalid:
+        # The number is still what was measured; what is no longer true
+        # is what it was said to be a measurement OF. A model with no
+        # standing measurement has not earned the signal, so Hybrid
+        # decides - which is the whole reason Hybrid exists.
+        check("its reported measurement is still valid", False,
+              "{} {}".format(invalid.get("why", ""),
+                             invalid.get("what_it_means", "")).strip())
+        status["reason"] = (
+            "The registered model's measurement was withdrawn on {}: it was "
+            "made on traffic the model had trained on. The model itself is "
+            "sound, but nothing currently shows it beating a fixed plan on "
+            "traffic it has not seen, so Hybrid decides instead.".format(
+                invalid.get("on", "")))
+        return status
+    if True:
+        check("it beat the tuned fixed plan when promoted", beat,
+              "{:.2f} s of delay per requested vehicle against the plan's "
+              "{:.2f} s, on the {} traffic it had never been selected on."
+              .format(float(mine), float(baseline),
+                      measurement.get("split", "test")))
     if not beat:
         status["reason"] = ("The registered model did not beat the tuned "
                             "fixed plan it was measured against.")

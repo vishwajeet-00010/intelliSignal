@@ -99,9 +99,10 @@ def sidebar(status: dict):
         # that by keeping the widget - which showed as a page that reset
         # itself as soon as it was touched.
         kind = st.radio(
-            "Source", ["preset", "custom"],
-            format_func=lambda k: ("Ready-made" if k == "preset"
-                                   else "My own"),
+            "Source", ["preset", "custom", "counted"],
+            format_func=lambda k: {"preset": "Ready-made",
+                                   "custom": "My own",
+                                   "counted": "Counted"}[k],
             horizontal=True, key="traffic_kind",
             label_visibility="collapsed", on_change=state.reset_traffic)
 
@@ -111,6 +112,11 @@ def sidebar(status: dict):
                 format_func=lambda k: PRESETS[k].label, key="preset",
                 on_change=state.reset_traffic)
             st.caption(PRESETS[chosen].headline)
+        elif kind == "counted":
+            text = state.get("counted_csv") or ""
+            st.caption("A traffic count from the junction itself."
+                       if text.strip()
+                       else "No count file yet - open the Traffic page.")
         else:
             data = state.get("custom_workload")
             if data:
@@ -118,7 +124,7 @@ def sidebar(status: dict):
                     len(data.get("vehicles") or []),
                     float(data.get("duration_s", 0)) / 60))
             else:
-                st.caption("Not defined yet — open the Traffic page.")
+                st.caption("Not defined yet - open the Traffic page.")
 
         st.divider()
         st.markdown("**Signal**")

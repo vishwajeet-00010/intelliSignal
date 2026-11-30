@@ -69,6 +69,17 @@ def _measurement(record: Dict[str, Any]) -> None:
     measurement = record.get("measurement") or {}
     if not measurement.get("mean_total_delay"):
         return
+    invalid = record.get("measurement_invalidated") or {}
+    if invalid:
+        ui.note("{} {}".format(invalid.get("why", ""),
+                               invalid.get("what_it_means", "")).strip(),
+                "bad",
+                "The figures below do not mean what they say "
+                "(corrected {})".format(invalid.get("on", "")))
+        st.caption("Fixed by: {}".format(invalid.get("fixed_by", "")))
+        st.caption("To replace them: `{}`".format(
+            invalid.get("to_replace_it", "")))
+        st.write("")
     paired = measurement.get("paired") or {}
     st.markdown("### What it was measured at")
     st.caption(

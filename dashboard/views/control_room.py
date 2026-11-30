@@ -31,15 +31,15 @@ def _controller_choice(status: Dict[str, Any]) -> str:
     if not status.get("usable"):
         labels["dqn"] = CONTROLLERS["dqn"].label + " — unavailable"
 
-    current = state.get("controller")
-    if current not in options:
-        current = "fixed_time"
+    if state.get("controller") not in options:
+        state.put("controller", "fixed_time")
+    # Keyed on the state it sets, so the widget and the value are one
+    # thing. Two keys for one choice means Streamlit keeps the widget's
+    # and silently ignores anything else that writes the state.
     choice = st.radio(
-        "Controller", options, index=options.index(current),
-        format_func=lambda key: labels[key], horizontal=True,
-        key="controller_choice",
+        "Controller", options, format_func=lambda key: labels[key],
+        horizontal=True, key="controller",
         help="Each one works the same junction on the same traffic.")
-    state.put("controller", choice)
     st.caption(CONTROLLERS[choice].detail)
     return choice
 
@@ -174,6 +174,7 @@ def render(ctx: Dict[str, Any]) -> None:
     with columns[1]:
         st.markdown("**How long the greens were**")
         common.green_block(result)
+        common.approach_block(result)
         common.audit_panel(result)
     common.decisions_block(result)
     common.metric_glossary()

@@ -221,6 +221,37 @@ class ResolvedWorkload:
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
     # ------------------------------------------------------------------
+    def schedule(self) -> List[List[Any]]:
+        """The traffic itself: which vehicle, where, when, going where.
+
+        No seed, no name, no identifier - only what arrives at the
+        junction. Two workloads with the same schedule are the same
+        traffic however they were produced.
+        """
+        return [
+            [round(float(v.depart), 3), v.approach, int(v.lane), v.movement,
+             round(float(v.speed_kmh), 2), v.vehicle_class]
+            for v in sorted(self.vehicles,
+                            key=lambda v: (v.depart, v.approach, v.lane,
+                                           v.movement, v.vehicle_class))]
+
+    @property
+    def schedule_id(self) -> str:
+        """An identifier for the TRAFFIC, not for the run that made it.
+
+        `workload_id` includes the seed, so two workloads built from the
+        same demand with different seeds get different ids even when
+        every vehicle arrives at the same second in the same lane. That
+        is what let a "held-out" test split be the training traffic with
+        the seed changed: the ids differed, so nothing noticed.
+
+        This one hashes the schedule alone. If two splits share a
+        schedule id they share their traffic, whatever else differs.
+        """
+        payload = json.dumps(self.schedule(), separators=(",", ":"))
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+    # ------------------------------------------------------------------
     def to_dict(self) -> Dict[str, Any]:
         return {
             "workload_id": self.workload_id,

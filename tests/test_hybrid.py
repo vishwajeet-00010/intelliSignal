@@ -31,7 +31,7 @@ from utils.scenario_builder import ALL_RED, EW_YELLOW, NS_YELLOW     # noqa: E40
 
 
 def metrics(controller, wait, completed=190, pending=0, requested=200,
-            seed=7001, delay=None):
+            seed=7001, delay=None, worst=None):
     """One scripted run.
 
     `judge` decides on delay per requested vehicle, so that is what these
@@ -44,7 +44,10 @@ def metrics(controller, wait, completed=190, pending=0, requested=200,
                       waiting_to_enter=pending, mean_waiting_time=wait,
                       mean_queue_length=2.0, max_queue_length=9, teleports=0,
                       delay_per_requested=(wait * 1.5 if delay is None
-                                           else delay))
+                                           else delay),
+                      worst_approach_delay=(
+                          (wait * 1.5 if delay is None else delay) * 1.4
+                          if worst is None else worst))
 
 
 def small_workload(duration=300.0, seed=6101):
@@ -467,3 +470,78 @@ def test_a_hybrid_job_always_has_timing_rules():
     assert job.profile is not None
     assert job.profile.min_green == 15.0
     assert job.profile.max_green == 30.0
+
+
+def test_an_average_bought_by_starving_one_arm_is_refused():
+    """The average can improve while one approach is left far worse.
+
+    Measured on this junction: a fixed plan of ns 30 / ew 15 on heavy
+    lane-skewed traffic gives 12 s per vehicle on north and 85 s on
+    east. A controller that moved the whole gain onto one arm would show
+    a better average and a worse junction.
+    """
+    dqn = [metrics("dqn", wait=6.0, delay=14.0, worst=60.0)]
+    fixed = [metrics("fixed_time", wait=9.0, delay=18.0, worst=30.0)]
+    qualified, reason = judge(dqn, fixed)
+    assert qualified is False
+    assert "worst approach" in reason
+    assert "60" in reason and "30" in reason
+
+
+def test_a_small_movement_between_the_arms_is_allowed():
+    dqn = [metrics("dqn", wait=6.0, delay=14.0, worst=31.0)]
+    fixed = [metrics("fixed_time", wait=9.0, delay=18.0, worst=30.0)]
+    qualified, reason = judge(dqn, fixed)
+    assert qualified is True
+    assert "worst approach" in reason
+
+
+def test_the_worst_approach_comes_from_the_measurement():
+    """Not from the judge's own arithmetic: the harness reports it."""
+    from utils.delay_accounting import account
+
+    trips = [
+        {"id": "N0_0001", "depart": 0.0, "departDelay": 0.0, "duration": 40.0,
+         "waitingTime": 2.0, "timeLoss": 5.0, "arrival": 40.0},
+        {"id": "E0_0001", "depart": 0.0, "departDelay": 0.0, "duration": 90.0,
+         "waitingTime": 60.0, "timeLoss": 75.0, "arrival": 90.0},
+    ]
+    result = account(
+        trips, scheduled_departures=[0.0, 0.0],
+        scheduled=[("N0_0001", 0.0), ("E0_0001", 0.0)],
+        approach_of={"N0_0001": "north", "E0_0001": "east"},
+        run_end_s=200.0)
+    assert set(result["by_approach"]) == {"north", "east"}
+    assert result["by_approach"]["east"]["mean_total_delay_per_requested"] == 75.0
+    assert result["by_approach"]["north"]["mean_total_delay_per_requested"] == 5.0
+    assert result["worst_approach_delay"] == 75.0
+
+
+def test_a_vehicle_that_never_entered_is_charged_from_its_own_second():
+    """Not from the last scheduled second.
+
+    A bus held on a blocked kerb lane can be scheduled early and still be
+    waiting when the run ends, while the vehicles behind it on a clear
+    lane get in on time. Charging "the last ones scheduled" charges the
+    wrong vehicles and understates exactly that case.
+    """
+    from utils.delay_accounting import account
+
+    trips = [{"id": "N0_0009", "depart": 500.0, "departDelay": 0.0,
+              "duration": 30.0, "waitingTime": 1.0, "timeLoss": 3.0,
+              "arrival": 530.0}]
+    scheduled = [("E0_0001", 10.0), ("N0_0009", 500.0)]
+
+    named = account(trips, scheduled_departures=[t for _, t in scheduled],
+                    scheduled=scheduled, run_end_s=900.0)
+    assumed = account(trips, scheduled_departures=[t for _, t in scheduled],
+                      run_end_s=900.0, still_on_network=0)
+
+    assert named["unserved_identified"] is True
+    assert named["waiting_to_enter"] == 1
+    # The bus was due at 10 s and never got in: 890 s of waiting.
+    assert named["unserved_insertion_delay_s"] == 890.0
+    # The old assumption charges the LAST scheduled vehicle instead, and
+    # so reports 400 s rather than 890 s for the same run.
+    assert assumed["unserved_insertion_delay_s"] == 400.0
+    assert named["mean_total_delay_per_requested"] >         assumed["mean_total_delay_per_requested"]

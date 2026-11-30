@@ -28,7 +28,7 @@ from simulation.engine import OPERATING_PROFILE
 DEFAULTS: Dict[str, Any] = {
     "page": "Control room",
     # --- the traffic -------------------------------------------------
-    "traffic_kind": "preset",          # preset | custom
+    "traffic_kind": "preset",          # preset | custom | counted
     "preset": "typical",
     "duration_s": 900.0,
     "seed": 6101,
@@ -36,6 +36,8 @@ DEFAULTS: Dict[str, Any] = {
     "custom_spec": None,               # the form's own state, as a dict
     "custom_issues": [],               # what the resolver said about it
     "custom_regen_token": 0,           # bumped to redraw the generated values
+    "counted_csv": "",                 # a traffic count, as uploaded
+    "counted_seed": 1,                 # which reading of those counts
     # --- the controller ----------------------------------------------
     "controller": "dqn",
     "plan_ns": None,                   # None = use the configured plan
@@ -87,6 +89,17 @@ def current_workload():
     from custom_traffic.workload import ResolvedWorkload
     from simulation.engine import preset_workload
 
+    if get("traffic_kind") == "counted":
+        from custom_traffic.counts import (CountFileError, read_counts,
+                                           to_workload)
+        text = get("counted_csv") or ""
+        if not text.strip():
+            return None
+        try:
+            return to_workload(read_counts(text), name="counted",
+                               seed=int(get("counted_seed") or 1))
+        except (CountFileError, ValueError, KeyError):
+            return None
     if get("traffic_kind") == "custom":
         data = get("custom_workload")
         if not data:
@@ -107,6 +120,9 @@ def traffic_label() -> str:
     """How the current traffic is named on screen."""
     from simulation.engine import PRESETS
 
+    if get("traffic_kind") == "counted":
+        return ("Counted traffic" if (get("counted_csv") or "").strip()
+                else "Counted traffic (no file yet)")
     if get("traffic_kind") == "custom":
         data = get("custom_workload")
         return "Custom traffic" if data else "Custom traffic (not defined yet)"

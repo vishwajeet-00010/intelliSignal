@@ -77,6 +77,12 @@ HYBRID_DIR = os.path.join(PROJECT_ROOT, "results", "hybrid")
 #: plan the profile forbids is not a fallback.
 TUNE_GREENS: Tuple[int, ...] = (4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30)
 
+#: How much worse the worst approach may get before a gain on the
+#: average stops counting as an improvement. Ten per cent: a little
+#: movement between the arms is ordinary, a seventh of the whole delay
+#: landing on one of them is not.
+WORST_APPROACH_TOLERANCE = 1.10
+
 SELECTED_DQN = "dqn"
 SELECTED_FIXED = "fixed_time"
 
@@ -118,6 +124,10 @@ class RunMetrics:
     #: Total delay per REQUESTED vehicle, from SUMO's own trip records.
     #: The measure the whole project selects and promotes on.
     delay_per_requested: float = 0.0
+    #: The same measure on whichever approach came off worst. An average
+    #: can improve while one arm is starved, and on this junction that
+    #: has been worth a factor of seven between the best and worst arm.
+    worst_approach_delay: float = 0.0
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -277,6 +287,8 @@ def _from_run(run, requested: int, controller: str, seed: int) -> RunMetrics:
     """A harness `ControllerRun`, as the five counts Hybrid reports."""
     metrics = _accounting(run.summary, requested, controller, seed)
     metrics.delay_per_requested = float(run.mean_total_delay)
+    metrics.worst_approach_delay = float(
+        run.delay.get("worst_approach_delay", 0.0))
     metrics.completed = int(run.completed)
     metrics.waiting_to_enter = int(run.waiting_to_enter)
     metrics.still_on_road = max(metrics.entered - metrics.completed, 0)
@@ -376,6 +388,8 @@ def judge(dqn: Sequence[RunMetrics], fixed: Sequence[RunMetrics]
     fixed_thru = statistics.fmean(m.completed for m in fixed)
     dqn_pending = statistics.fmean(m.waiting_to_enter for m in dqn)
     fixed_pending = statistics.fmean(m.waiting_to_enter for m in fixed)
+    dqn_worst = statistics.fmean(m.worst_approach_delay for m in dqn)
+    fixed_worst = statistics.fmean(m.worst_approach_delay for m in fixed)
 
     if dqn_delay >= fixed_delay:
         return False, (
@@ -395,12 +409,24 @@ def judge(dqn: Sequence[RunMetrics], fixed: Sequence[RunMetrics]
             "gain is only on the vehicles it let in.".format(
                 dqn_delay, fixed_delay, dqn_pending, fixed_pending))
 
+    # An average can improve while one arm is starved. On this junction a
+    # fixed plan has measured 85 s per vehicle on one approach against
+    # 12 s on another, so the average says very little by itself.
+    if (fixed_worst > 0 and dqn_worst
+            > fixed_worst * WORST_APPROACH_TOLERANCE):
+        return False, (
+            "The DQN lost less time overall ({:.2f} s against {:.2f} s) but "
+            "its worst approach went from {:.2f} s to {:.2f} s per vehicle. "
+            "An average bought by starving one arm is not an improvement."
+            .format(dqn_delay, fixed_delay, fixed_worst, dqn_worst))
+
     return True, (
         "The DQN lost {:.2f} s per requested vehicle against {:.2f} s, "
         "waited {:.2f} s against {:.2f} s, completed {:.0f} journeys against "
-        "{:.0f}, and left {:.0f} waiting to enter against {:.0f}.".format(
+        "{:.0f}, left {:.0f} waiting to enter against {:.0f}, and its worst "
+        "approach was {:.2f} s against {:.2f} s.".format(
             dqn_delay, fixed_delay, dqn_wait, fixed_wait, dqn_thru,
-            fixed_thru, dqn_pending, fixed_pending))
+            fixed_thru, dqn_pending, fixed_pending, dqn_worst, fixed_worst))
 
 
 # ===========================================================================

@@ -86,6 +86,103 @@ def _fleet_panel() -> None:
                     "this junction, not the most responsive one.")
 
 
+
+def _counted_panel():
+    """Traffic read from a count of the junction itself."""
+    import pandas as pd
+
+    from custom_traffic.counts import (EXAMPLE, CountFileError, read_counts,
+                                       to_workload)
+
+    st.markdown("#### A count of the junction")
+    st.caption(
+        "One row per interval, approach, turning movement and vehicle "
+        "class. This is the ordinary record a traffic survey produces, "
+        "and it is the only kind of traffic on this page that was "
+        "observed rather than invented.")
+
+    columns = st.columns([2, 1])
+    with columns[0]:
+        uploaded = st.file_uploader(
+            "Count file (CSV)", type=["csv"], key="counted_upload",
+            help="Columns: start, end, approach, movement, count. "
+                 "Optionally vehicle and lane.")
+        if uploaded is not None:
+            state.put("counted_csv",
+                      uploaded.getvalue().decode("utf-8-sig", "replace"))
+    with columns[1]:
+        st.markdown("&nbsp;", unsafe_allow_html=True)
+        if st.button("Use the worked example", width="stretch",
+                     key="counted_example"):
+            state.put("counted_csv", EXAMPLE)
+            st.rerun()
+        st.download_button("Download a template", EXAMPLE,
+                           file_name="traffic_count_template.csv",
+                           mime="text/csv", width="stretch",
+                           key="counted_template")
+
+    text = state.get("counted_csv") or ""
+    if not text.strip():
+        ui.note("Upload a count, or press **Use the worked example** to see "
+                "the format. Nothing runs until there is a count to run.",
+                "info")
+        with st.expander("What the file looks like"):
+            st.code(EXAMPLE, language="csv")
+        return None
+
+    try:
+        summary = read_counts(text)
+    except CountFileError as error:
+        ui.note(str(error), "bad", "That file cannot be read as a count")
+        with st.expander("What the file should look like"):
+            st.code(EXAMPLE, language="csv")
+        return None
+
+    for warning in summary.warnings:
+        ui.note(warning, "warn")
+
+    ui.tiles([
+        {"label": "Counted", "value": summary.total, "digits": 0,
+         "note_text": "vehicles across {} intervals".format(
+             len(summary.intervals))},
+        {"label": "Period", "value": summary.duration_s / 60.0, "unit": "min",
+         "digits": 0, "note_text": "from the first interval"},
+        {"label": "Busiest arm",
+         "value": max(summary.by_approach(), key=summary.by_approach().get)
+         .title(), "note_text": "{} vehicles".format(
+             max(summary.by_approach().values()))},
+        {"label": "Turning",
+         "value": "{:.0f} %".format(
+             100.0 * (summary.by_movement().get("left", 0)
+                      + summary.by_movement().get("right", 0))
+             / max(summary.total, 1)),
+         "note_text": "left or right, not straight on"},
+    ])
+
+    st.write("")
+    columns = st.columns([3, 2], gap="medium")
+    with columns[0]:
+        st.markdown("**The count, as it was read**")
+        st.dataframe(pd.DataFrame(summary.table()), hide_index=True,
+                     width="stretch", height=260)
+    with columns[1]:
+        st.markdown("**A count says how many, not when**")
+        st.write(
+            "Forty-five motorcycles between 08:00 and 08:15 does not say "
+            "which second each arrived. The counts below are exactly what "
+            "was counted; the arrival times within each interval are "
+            "drawn. Change the reading to get another equally valid "
+            "arrangement of the same counts, and measure on several "
+            "before believing a difference.")
+        st.number_input("Reading", min_value=1, max_value=99, step=1,
+                        key="counted_seed", on_change=state.reset_traffic,
+                        help="The same reading always gives the same "
+                             "arrival times.")
+
+    return to_workload(summary, name="counted",
+                       seed=int(state.get("counted_seed") or 1))
+
+
 # ---------------------------------------------------------------------------
 def render(ctx: Dict[str, Any]) -> None:
     st.markdown("## Traffic")
@@ -98,7 +195,13 @@ def render(ctx: Dict[str, Any]) -> None:
         "two controllers meet the same traffic.")
 
     st.divider()
-    if kind == "preset":
+    if kind == "counted":
+        workload = _counted_panel()
+        if workload is None:
+            st.divider()
+            _fleet_panel()
+            return
+    elif kind == "preset":
         _preset_cards()
         st.write("")
         columns = st.columns([1, 1, 3])

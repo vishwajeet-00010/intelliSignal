@@ -133,15 +133,31 @@ def read_tripinfo(path: str) -> List[Dict[str, float]]:
 def account(trips: List[Dict[str, float]], scheduled_departures: List[float],
             entered_ids: Optional[List[str]] = None,
             run_end_s: float = 0.0,
-            still_on_network: int = 0) -> Dict[str, Any]:
+            still_on_network: int = 0,
+            scheduled: Optional[List[Any]] = None,
+            approach_of: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Build the versioned delay accounting.
 
-    `scheduled_departures` is every vehicle the demand asked for, with the
-    time it was due to depart. For a custom workload that list is exact.
-    Vehicles that never entered are charged `run_end - scheduled`, which
-    is the time they actually spent waiting to get in.
+    `scheduled` is the demand as a list of `(vehicle_id, depart)` pairs -
+    every vehicle the traffic asked for, named. When it is given, the
+    vehicles that never entered are the ones whose ids are absent from
+    SUMO's trip records, and each is charged from its own scheduled
+    second. That matters: a bus on a blocked kerb lane can be scheduled
+    early and still be waiting at the end, while the vehicles behind it
+    on a clear lane get in on time.
+
+    Without it the only thing available is `scheduled_departures`, a bare
+    list of times, and the vehicles that stayed out have to be ASSUMED to
+    be the last ones scheduled. That assumption charges the wrong
+    vehicles whenever a blockage is not at the end of the queue, and it
+    understates the delay of exactly the case worth catching.
+
+    `approach_of` maps a vehicle id to its approach, which turns the
+    totals into a per-approach breakdown. A controller that improves the
+    average by starving one arm is visible there and nowhere else.
     """
-    requested = len(scheduled_departures)
+    requested = len(scheduled) if scheduled is not None \
+        else len(scheduled_departures)
     # SUMO is asked for the unfinished trips as well and marks them with
     # an arrival of -1. They entered and they were delayed, so they count
     # towards the delay; they did not finish, so they do not count towards
@@ -163,20 +179,63 @@ def account(trips: List[Dict[str, float]], scheduled_departures: List[float],
     total_stopped = sum(trip["waitingTime"] for trip in trips)
     inserted_delay = sum(trip["departDelay"] for trip in trips)
 
-    # The vehicles that never got in are the last ones scheduled, because
-    # a queue at the entry is served in order. Charging them from their
-    # scheduled time to the end of the run is the honest lower bound: they
-    # waited at least that long and were still waiting when time ran out.
+    # Each vehicle that never entered is charged from its OWN scheduled
+    # second to the end of the run: it waited at least that long and was
+    # still waiting when time ran out.
     unserved_delay = 0.0
-    if never_entered:
-        for scheduled in sorted(scheduled_departures)[-never_entered:]:
-            unserved_delay += max(float(run_end_s) - float(scheduled), 0.0)
+    unserved: List[Any] = []
+    if scheduled is not None:
+        seen = {str(trip.get("id", "")) for trip in trips}
+        unserved = [(str(vid), float(when)) for vid, when in scheduled
+                    if str(vid) not in seen]
+        never_entered = len(unserved)
+        entered = requested - never_entered
+        for _, when in unserved:
+            unserved_delay += max(float(run_end_s) - when, 0.0)
+    elif never_entered:
+        # No names, so the ones that stayed out have to be assumed to be
+        # the last scheduled. See the note in the docstring.
+        for when in sorted(scheduled_departures)[-never_entered:]:
+            unserved_delay += max(float(run_end_s) - float(when), 0.0)
 
     insertion_delay = inserted_delay + unserved_delay
     total_delay = total_time_loss + insertion_delay
 
     def per(value, count):
         return (value / count) if count else 0.0
+
+    by_approach: Dict[str, Dict[str, float]] = {}
+    if approach_of:
+        for trip in trips:
+            arm = approach_of.get(str(trip.get("id", "")))
+            if arm is None:
+                continue
+            row = by_approach.setdefault(
+                arm, {"requested": 0, "entered": 0, "completed": 0,
+                      "waiting_to_enter": 0, "total_delay_s": 0.0})
+            row["entered"] += 1
+            row["completed"] += 1 if trip.get("arrival", -1.0) >= 0.0 else 0
+            row["total_delay_s"] += float(trip["timeLoss"]) + float(
+                trip["departDelay"])
+        for vid, when in unserved:
+            arm = approach_of.get(str(vid))
+            if arm is None:
+                continue
+            row = by_approach.setdefault(
+                arm, {"requested": 0, "entered": 0, "completed": 0,
+                      "waiting_to_enter": 0, "total_delay_s": 0.0})
+            row["waiting_to_enter"] += 1
+            row["total_delay_s"] += max(float(run_end_s) - when, 0.0)
+        for arm, row in by_approach.items():
+            row["requested"] = row["entered"] + row["waiting_to_enter"]
+            row["total_delay_s"] = round(row["total_delay_s"], 2)
+            row["mean_total_delay_per_requested"] = round(
+                per(row["total_delay_s"], row["requested"]), 3)
+        by_approach = dict(sorted(by_approach.items()))
+
+    worst = max(
+        (row["mean_total_delay_per_requested"] for row in by_approach.values()),
+        default=0.0)
 
     return {
         "metrics_version": METRICS_VERSION,
@@ -197,6 +256,9 @@ def account(trips: List[Dict[str, float]], scheduled_departures: List[float],
             per(insertion_delay, requested), 3),
         "mean_total_delay_per_requested": round(per(total_delay, requested), 3),
         "completion_rate": round(per(completed, requested), 4),
+        "unserved_identified": scheduled is not None,
+        "by_approach": by_approach,
+        "worst_approach_delay": round(worst, 3),
     }
 
 

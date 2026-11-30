@@ -160,9 +160,15 @@ def _finish(workload: ResolvedWorkload, controller: str, profile: str,
         except OSError:
             pass
     still = max(int(summary.get("vehicles", 0)) - int(summary.get("throughput", 0)), 0)
-    delay = account(trips,
-                    scheduled_departures=[v.depart for v in workload.vehicles],
-                    run_end_s=workload.duration_s, still_on_network=still)
+    # By name, so the vehicles charged for never getting in are the ones
+    # that actually stayed out rather than the last ones scheduled, and
+    # so the delay can be broken down by approach.
+    delay = account(
+        trips,
+        scheduled_departures=[v.depart for v in workload.vehicles],
+        scheduled=[(v.vehicle_id, v.depart) for v in workload.vehicles],
+        approach_of={v.vehicle_id: v.approach for v in workload.vehicles},
+        run_end_s=workload.duration_s, still_on_network=still)
     return ControllerRun(
         controller=controller, profile=profile, seed=int(seed),
         summary=summary, delay=delay, compliance=compliance or {},

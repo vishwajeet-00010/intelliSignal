@@ -172,6 +172,39 @@ def green_block(result) -> None:
                 value["lost"], 100 * value["share"]))
 
 
+def approach_block(result) -> None:
+    """Delay on each arm, because the average can hide a starved one.
+
+    Measured on this junction: a fixed plan of ns 30 / ew 15 on heavy
+    lane-skewed traffic gives 12 s per vehicle on north and 85 s on
+    east. The average of 37 s describes neither.
+    """
+    rows = (result.metrics or {}).get("by_approach") or {}
+    if not rows:
+        return
+    worst = max(row["mean_total_delay_per_requested"] for row in rows.values())
+    best = min(row["mean_total_delay_per_requested"] for row in rows.values())
+    st.markdown("**Delay on each approach**")
+    st.dataframe(pd.DataFrame([{
+        "Approach": name.title(),
+        "Delay per vehicle (s)": round(
+            row["mean_total_delay_per_requested"], 2),
+        "Requested": row["requested"],
+        "Completed": row["completed"],
+        "Turned away": row["waiting_to_enter"],
+    } for name, row in rows.items()]), hide_index=True, width="stretch")
+    if best > 0 and worst / best >= 1.5:
+        ui.note(
+            "The worst approach waits {:.1f} times as long as the best "
+            "({:.1f} s against {:.1f} s). An average that looks healthy can "
+            "still be one arm being starved.".format(worst / best, worst,
+                                                     best), "warn")
+    else:
+        ui.footnote(
+            "Worst approach {:.1f} s, best {:.1f} s. The arms are being "
+            "served comparably.".format(worst, best))
+
+
 def decisions_block(result) -> None:
     """One row per green: what the controller did, and what it expected."""
     decisions = result.decisions or []

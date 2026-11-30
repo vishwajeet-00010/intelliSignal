@@ -109,6 +109,17 @@ def _measurement() -> None:
 
 def _splits() -> None:
     st.markdown("### Training, choosing and reporting are kept apart")
+    ui.note(
+        "They were not, until 1 December 2026. The three sets used "
+        "different seeds and different names but the same twelve vehicle "
+        "schedules, because the generator stated every count and window "
+        "explicitly and spread arrivals evenly, so the seed changed the "
+        "identifier and nothing else. Every figure reported before that "
+        "date describes the training traffic. The generator now draws the "
+        "demand, the turning splits, the arrival times and the vehicle "
+        "mix from the seed, and a test fails if any two sets share a "
+        "vehicle schedule.", "warn", "A correction worth reading first")
+    st.write("")
     st.write(
         "The model learns on one set of traffic patterns, the checkpoint "
         "and the run to keep are chosen on a second - the **validation** "
@@ -132,10 +143,12 @@ def _splits() -> None:
          "Seen by the model": "no, and separate from all three"},
     ]), hide_index=True, width="stretch")
     ui.footnote(
-        "The four use different traffic seeds and different SUMO seeds, so "
-        "a model cannot be chosen on the traffic it was fitted to, reported "
-        "on the traffic it was chosen on, or demonstrated on the traffic it "
-        "was reported on.")
+        "Different seeds are no longer enough on their own, and never "
+        "were: what is checked now is that no two sets share a vehicle "
+        "schedule, by an identifier that ignores the seed. A stricter "
+        "benchmark, which reserves whole demand patterns rather than "
+        "different draws of the same ones, is available as "
+        "split(name, holdout=True) and needs a model trained under it.")
 
 
 def _limits() -> None:
@@ -178,6 +191,22 @@ def render(ctx: Dict[str, Any]) -> None:
     _why_long_greens()
     st.divider()
     _measurement()
+    st.divider()
+    st.markdown("### Where the traffic comes from")
+    st.markdown(
+        "- **A ready-made pattern.** Six demand shapes at three "
+        "intensities, each one a drawn realisation: its own demand "
+        "level, turning splits, arrival times and vehicle mix.")
+    st.markdown(
+        "- **Traffic you describe.** Lane by lane, with anything left "
+        "blank filled in and marked as filled in.")
+    st.markdown(
+        "- **A count of the junction itself.** A CSV of what was "
+        "actually observed - per interval, approach, turning movement "
+        "and vehicle class. The counts are exact; only the arrival times "
+        "inside each interval are drawn, because a count says how many "
+        "and not when. Measure on several readings before believing a "
+        "difference between controllers.")
     st.divider()
     _splits()
     st.divider()

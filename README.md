@@ -39,23 +39,48 @@ Choose a traffic pattern in the sidebar, then select a controller in **Control r
 
 ## How it works
 
-- **Traffic.** Choose a preset or enter traffic lane by lane. SUMO receives an explicit list of vehicles, including motorcycles, cars, auto-rickshaws, and buses. Each controller in a comparison gets the same vehicle list and simulation seed.
+- **Traffic.** Choose a preset, enter traffic lane by lane, or upload a traffic count of a real junction. SUMO receives an explicit list of vehicles, including motorcycles, cars, auto-rickshaws, and buses. Each controller in a comparison gets the same vehicle list and simulation seed.
 - **Signal control.** Fixed time repeats the green lengths you select. The trained DQN reads the queues and decides whether to end a green or extend it by 3 seconds. The dashboard uses 15–30 seconds of green, followed by 3 seconds of amber and 2 seconds of all-red.
-- **Hybrid.** Tune a fixed plan for the selected workload, then test a DQN against it. Hybrid selects the DQN if it lowers delay while completing at least as many trips and leaving no more vehicles waiting to enter.
+- **Hybrid.** Tune a fixed plan for the selected workload, then test a DQN against it. Hybrid selects the DQN if it lowers delay while completing at least as many trips, leaving no more vehicles waiting to enter, and not making its worst approach more than 10% worse — an average can improve while one arm is starved.
 - **Results and replay.** Inspect delay, waiting time, completed trips, and the signal timeline. **The model** page shows how the checkpoint was selected.
 
 ## Results
 
-Six held-out simulated traffic patterns were evaluated with three SUMO seeds per pattern. Lower delay per requested vehicle is better.
+> **Withdrawn on 1 December 2026.** The table that stood here is not a
+> result. The six "held-out" test patterns were the *same vehicle
+> schedules* as six training patterns, with a different SUMO seed and a
+> different name. The traffic generator stated every count, window and
+> turning split explicitly, spread arrivals evenly and assigned vehicle
+> classes by fixed shares, so the workload seed changed the identifier
+> and nothing else — and the identifier was what the splits were checked
+> by.
+>
+> The figures were real measurements. What they measured was the
+> training traffic, so they say nothing about how the controller handles
+> demand it has not seen, and the comparison against a fixed plan tuned
+> on a copy of the same traffic says nothing either.
 
-| Controller | Mean delay per requested vehicle |
-| --- | ---: |
-| Trained DQN | **14.97 s** |
-| Actuated | 18.33 s |
-| Max-pressure | 19.24 s |
-| Fixed time selected on validation (30 s north–south, 15 s east–west) | 25.32 s |
+The generator now draws the demand level, turning splits, arrival times
+and vehicle mix from the seed. `ResolvedWorkload.schedule_id` identifies
+the traffic rather than the run, so two splits that share a schedule are
+visible, and `tests/test_workload_splits.py` fails if any do.
+`split(name, holdout=True)` adds a stricter benchmark that reserves
+whole demand patterns for validation and test.
 
-The DQN had **40.9% lower delay** than the validation-selected fixed plan and lower delay on all six test patterns. A fixed plan picked afterwards using the test traffic averaged **15.01 s**, close to the DQN. This evaluation covers one simulated junction with generated traffic. Field validation is a next step.
+Replacement figures have not been measured yet:
+
+```bash
+python evaluation/select_profile_model.py --profile standard     --runs output/standard_20261125/runs     --out output/holdout_20261201/selection --seeds 3
+```
+
+Until that has run, the dashboard hands the signal to Hybrid rather than
+claiming the trained model has earned it. The correction is recorded in
+full at the top of
+[output/standard_20261125/FINDINGS.md](output/standard_20261125/FINDINGS.md).
+
+This evaluation covers one simulated junction with generated traffic.
+Field validation is a next step; [docs/traffic_counts.md](docs/traffic_counts.md)
+describes how to run the junction on a real traffic count.
 
 ## Documentation
 
@@ -64,4 +89,5 @@ The DQN had **40.9% lower delay** than the validation-selected fixed plan and lo
 | Dashboard pages and metrics | [Dashboard guide](docs/dashboard.md) |
 | Lane settings and automatic plan selection | [Custom traffic and Hybrid](docs/custom_traffic_and_hybrid.md) |
 | Model selection, full results, and reproduction commands | [Evaluation report](output/standard_20261125/FINDINGS.md) |
+| Running the junction on a real traffic count | [Traffic counts](docs/traffic_counts.md) |
 | Earlier stages, reports, and experiments | [Project archive](docs/history/) |
