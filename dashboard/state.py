@@ -52,12 +52,28 @@ DEFAULTS: Dict[str, Any] = {
 }
 
 
+#: Keys whose widget lives on ONE page rather than in the sidebar.
+#:
+#: Streamlit keeps a widget's value only while that widget is on screen.
+#: Leave the page and the widget is gone, so its key is dropped and the
+#: next `init()` puts the default back - which showed as choosing
+#: Reading 2 on the Traffic page, walking to the Control room, and
+#: silently running Reading 1. Re-assigning each key on every run is
+#: what keeps it alive, and these are the ones that need it.
+PAGE_ONLY = ("duration_s", "seed", "counted_seed")
+
+
 def init() -> None:
     """Fill in anything missing. Safe to call on every rerun."""
     for key, value in DEFAULTS.items():
         if key not in st.session_state:
             st.session_state[key] = (list(value) if isinstance(value, list)
                                      else value)
+    # Touching a key marks it as still wanted, so Streamlit does not drop
+    # it when the page that owns its widget is not being drawn.
+    for key in PAGE_ONLY:
+        if key in st.session_state:
+            st.session_state[key] = st.session_state[key]
 
 
 def get(key: str, default: Any = None) -> Any:

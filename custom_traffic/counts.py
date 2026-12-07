@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 import os
 import random
 import sys
@@ -311,9 +312,19 @@ def to_workload(summary: CountSummary, name: str = "counted",
                                      {m: 0 for m in MOVEMENTS})
         bucket[row.movement] += row.count
         span = max(row.end_s - row.start_s, step)
+        # The simulator moves in whole steps, so a drawn arrival has to be
+        # put on one - and rounding to the nearest can push a vehicle
+        # drawn at 59.7 s onto 60.0 s, which is the next interval. A
+        # vehicle counted between 08:00 and 08:15 must be simulated
+        # between 08:00 and 08:15, or the count has been altered on the
+        # way in. These are the first and last steps inside this row's
+        # own interval.
+        first = math.ceil(row.start_s / step) * step
+        last = (math.ceil(row.end_s / step) - 1) * step
+        last = min(max(last, first), duration - step)
         for _ in range(row.count):
             moment = row.start_s + rng.random() * span
-            moment = min(round(moment / step) * step, duration - step)
+            moment = min(max(round(moment / step) * step, first), last)
             klass = row.vehicle or rng.choices(names, weights=weights)[0]
             counter += 1
             vehicles.append(Vehicle(

@@ -180,3 +180,52 @@ def test_several_readings_are_offered_because_one_is_a_guess():
     summary = read_counts(EXAMPLE)
     drawn = realisations(summary, 4, seed=2)
     assert len({w.schedule_id for w in drawn}) == 4
+
+
+# ---------------------------------------------------------------------------
+# A vehicle stays in the interval it was counted in
+# ---------------------------------------------------------------------------
+TWO_MINUTES = ("start,end,approach,movement,count@"
+               "0,60,north,straight,100@"
+               "60,120,north,straight,10@").replace("@", "\n")
+
+RAGGED = ("start,end,approach,movement,count@"
+          "0,45.5,north,straight,40@"
+          "45.5,90,north,straight,20@").replace("@", "\n")
+
+ONE_MINUTE = ("start,end,approach,movement,count@"
+              "0,60,north,straight,60@").replace("@", "\n")
+
+
+def test_no_vehicle_is_moved_into_the_next_interval():
+    """Rounding a drawn arrival onto a whole step must not cross a boundary.
+
+    A vehicle drawn at 59.7 s rounds to 60.0 s, which is the start of the
+    next minute. Two of a hundred vehicles counted in the first minute
+    were being simulated in the second one, which quietly alters the
+    count on the way in.
+    """
+    summary = read_counts(TWO_MINUTES)
+    for seed in range(1, 25):
+        workload = to_workload(summary, seed=seed)
+        first = [v for v in workload.vehicles if v.depart < 60.0]
+        second = [v for v in workload.vehicles if 60.0 <= v.depart < 120.0]
+        assert len(first) == 100, "seed {}: {} in the first minute".format(
+            seed, len(first))
+        assert len(second) == 10, "seed {}: {} in the second".format(
+            seed, len(second))
+
+
+def test_a_vehicle_never_arrives_after_the_run_has_ended():
+    summary = read_counts(ONE_MINUTE)
+    for seed in range(1, 15):
+        workload = to_workload(summary, seed=seed)
+        assert max(v.depart for v in workload.vehicles) < workload.duration_s
+
+
+def test_intervals_that_do_not_land_on_a_whole_step_still_hold():
+    summary = read_counts(RAGGED)
+    for seed in range(1, 15):
+        workload = to_workload(summary, seed=seed)
+        early = [v for v in workload.vehicles if v.depart < 45.5]
+        assert len(early) == 40, "seed {}: {}".format(seed, len(early))

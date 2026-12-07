@@ -343,3 +343,70 @@ def test_a_job_reports_its_progress_and_can_be_reused():
     assert job.status()["progress"] == 1.0
     assert job.results["fixed_time"].delay > 0
     jobs.forget_job(key)
+
+
+# ===========================================================================
+# A choice made on one page must survive the walk to another
+# ===========================================================================
+def test_a_setting_chosen_on_the_traffic_page_is_not_lost(app):
+    """Streamlit keeps a widget's value only while the widget is drawn.
+
+    A control that lives on one page is therefore forgotten the moment
+    you leave it, and the next run puts the default back. That showed as
+    choosing Reading 2 for a traffic count, walking to the Control room,
+    and silently running Reading 1 - a different arrival order from the
+    one that had been chosen.
+    """
+    from custom_traffic.counts import EXAMPLE
+
+    app.session_state["traffic_kind"] = "counted"
+    app.session_state["counted_csv"] = EXAMPLE
+    open_page(app, "Traffic")
+
+    reading = [n for n in app.number_input
+               if "reading" in str(n.label).lower()]
+    assert reading, "the Traffic page must offer a reading to choose"
+    reading[0].set_value(2).run()
+    assert app.session_state["counted_seed"] == 2
+
+    for page in ("Control room", "Compare", "The model", "Traffic"):
+        open_page(app, page)
+        assert app.session_state["counted_seed"] == 2, (
+            "the reading was lost on the way to {}".format(page))
+
+
+def test_the_traffic_actually_run_follows_that_choice(app):
+    """Not just the stored number: the traffic the pages measure.
+
+    The Traffic page prints the workload identifier of what will run, so
+    two readings of the same counts must print two different ones.
+    """
+    from custom_traffic.counts import EXAMPLE
+
+    app.session_state["traffic_kind"] = "counted"
+    app.session_state["counted_csv"] = EXAMPLE
+
+    seen = {}
+    for reading in (1, 2):
+        app.session_state["counted_seed"] = reading
+        open_page(app, "Traffic")
+        assert not app.exception
+        body = text_of(app)
+        marker = "workload "
+        assert marker in body, "the page must say which workload will run"
+        seen[reading] = body[body.index(marker):body.index(marker) + 30]
+
+    assert seen[1] != seen[2], (
+        "another reading must be another arrival order, but the page "
+        "offered the same workload: {}".format(seen[1]))
+
+
+def test_the_run_length_and_seed_also_survive_a_page_change(app):
+    open_page(app, "Traffic")
+    app.session_state["duration_s"] = 600.0
+    app.session_state["seed"] = 4242
+    app.run()
+    for page in ("Control room", "Method", "Traffic"):
+        open_page(app, page)
+        assert app.session_state["duration_s"] == 600.0, page
+        assert app.session_state["seed"] == 4242, page
