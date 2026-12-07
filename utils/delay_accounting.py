@@ -130,6 +130,13 @@ def read_tripinfo(path: str) -> List[Dict[str, float]]:
 
 
 # ---------------------------------------------------------------------------
+def _empty_approach() -> Dict[str, float]:
+    """A fresh per-approach row. One place, so the two call sites agree."""
+    return {"requested": 0, "entered": 0, "completed": 0,
+            "waiting_to_enter": 0, "total_delay_s": 0.0,
+            "stopped_waiting_s": 0.0}
+
+
 def account(trips: List[Dict[str, float]], scheduled_departures: List[float],
             entered_ids: Optional[List[str]] = None,
             run_end_s: float = 0.0,
@@ -210,32 +217,45 @@ def account(trips: List[Dict[str, float]], scheduled_departures: List[float],
             arm = approach_of.get(str(trip.get("id", "")))
             if arm is None:
                 continue
-            row = by_approach.setdefault(
-                arm, {"requested": 0, "entered": 0, "completed": 0,
-                      "waiting_to_enter": 0, "total_delay_s": 0.0})
+            row = by_approach.setdefault(arm, _empty_approach())
             row["entered"] += 1
             row["completed"] += 1 if trip.get("arrival", -1.0) >= 0.0 else 0
             row["total_delay_s"] += float(trip["timeLoss"]) + float(
                 trip["departDelay"])
+            row["stopped_waiting_s"] += float(trip.get("waitingTime", 0.0))
         for vid, when in unserved:
             arm = approach_of.get(str(vid))
             if arm is None:
                 continue
-            row = by_approach.setdefault(
-                arm, {"requested": 0, "entered": 0, "completed": 0,
-                      "waiting_to_enter": 0, "total_delay_s": 0.0})
+            row = by_approach.setdefault(arm, _empty_approach())
             row["waiting_to_enter"] += 1
             row["total_delay_s"] += max(float(run_end_s) - when, 0.0)
         for arm, row in by_approach.items():
             row["requested"] = row["entered"] + row["waiting_to_enter"]
             row["total_delay_s"] = round(row["total_delay_s"], 2)
+            row["stopped_waiting_s"] = round(row["stopped_waiting_s"], 2)
             row["mean_total_delay_per_requested"] = round(
                 per(row["total_delay_s"], row["requested"]), 3)
+            # Per ENTERED, to match the junction-wide waiting figure: a
+            # vehicle that never got in has no waiting time on the road,
+            # and charging it a zero here would flatter an approach that
+            # is blocked rather than slow. Its cost shows up in the delay
+            # column above, where it belongs.
+            row["mean_stopped_waiting_per_entered"] = round(
+                per(row["stopped_waiting_s"], row["entered"]), 3)
+            row["completion_rate"] = round(
+                per(row["completed"], row["requested"]), 4)
         by_approach = dict(sorted(by_approach.items()))
 
-    worst = max(
-        (row["mean_total_delay_per_requested"] for row in by_approach.values()),
-        default=0.0)
+    delays = [row["mean_total_delay_per_requested"]
+              for row in by_approach.values()]
+    waits = [row["mean_stopped_waiting_per_entered"]
+             for row in by_approach.values()]
+    worst = max(delays, default=0.0)
+    worst_arm = max(by_approach,
+                    key=lambda a: by_approach[a][
+                        "mean_total_delay_per_requested"],
+                    default="")
 
     return {
         "metrics_version": METRICS_VERSION,
@@ -259,6 +279,14 @@ def account(trips: List[Dict[str, float]], scheduled_departures: List[float],
         "unserved_identified": scheduled is not None,
         "by_approach": by_approach,
         "worst_approach_delay": round(worst, 3),
+        "worst_approach": worst_arm,
+        # The spread between the best- and worst-served approach. A
+        # controller can hold a good junction-wide mean by starving one
+        # arm, and this is the number that shows it.
+        "approach_delay_gap": round(max(delays) - min(delays), 3)
+        if delays else 0.0,
+        "approach_waiting_gap": round(max(waits) - min(waits), 3)
+        if waits else 0.0,
     }
 
 

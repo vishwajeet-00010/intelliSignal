@@ -56,7 +56,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-SELECTION_VERSION = 1
+SELECTION_VERSION = 2
 METRIC = "mean total delay per requested vehicle"
 
 _WORKLOADS: Dict[Tuple[str, float], list] = {}
@@ -66,12 +66,16 @@ _POLICIES: Dict[Tuple[str, ...], Any] = {}
 # ---------------------------------------------------------------------------
 # Worker side
 # ---------------------------------------------------------------------------
-def _workloads(split_name: str, duration_s: float):
+def _workloads(split_name: str, duration_s: float, holdout: bool = False):
     from training.workload_library import split
 
-    key = (split_name, float(duration_s))
+    # `holdout` belongs in the cache key. Leaving it out would serve one
+    # benchmark's traffic under the other's name for the rest of the
+    # worker's life, and every row after the first would be mislabelled.
+    key = (split_name, float(duration_s), bool(holdout))
     if key not in _WORKLOADS:
-        _WORKLOADS[key] = split(split_name, duration_s=duration_s)
+        _WORKLOADS[key] = split(split_name, duration_s=duration_s,
+                                holdout=holdout)
     return _WORKLOADS[key]
 
 
@@ -94,7 +98,8 @@ def _measure(task: Dict[str, Any]) -> Dict[str, Any]:
     from rl.timing_profile import get_profile
 
     profile = get_profile(task["profile"])
-    workload = _workloads(task["split"], task["duration"])[task["workload"]]
+    workload = _workloads(task["split"], task["duration"],
+                          bool(task.get("holdout", False)))[task["workload"]]
     seed = int(task["seed"])
     kind = task["kind"]
 
@@ -119,7 +124,15 @@ def _measure(task: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "key": task["key"], "kind": kind, "split": task["split"],
         "workload": int(task["workload"]), "workload_name": workload.name,
+        "schedule_id": workload.schedule_id,
         "seed": seed,
+        "by_approach": run.delay.get("by_approach", {}),
+        "worst_approach": run.delay.get("worst_approach", ""),
+        "worst_approach_delay": float(
+            run.delay.get("worst_approach_delay", 0.0)),
+        "approach_delay_gap": float(run.delay.get("approach_delay_gap", 0.0)),
+        "approach_waiting_gap": float(
+            run.delay.get("approach_waiting_gap", 0.0)),
         "delay": run.mean_total_delay,
         "waiting": run.mean_waiting,
         "completed": run.completed,
@@ -164,11 +177,63 @@ def run_tasks(tasks: List[Dict[str, Any]], workers: int,
 
 def expand(key: str, kind: str, split_name: str, profile: str,
            duration: float, seeds: Sequence[int], n_workloads: int,
-           **extra) -> List[Dict[str, Any]]:
+           holdout: bool = False, **extra) -> List[Dict[str, Any]]:
     return [dict(key=key, kind=kind, split=split_name, profile=profile,
                  duration=float(duration), workload=index, seed=int(seed),
-                 **extra)
+                 holdout=bool(holdout), **extra)
             for index in range(n_workloads) for seed in seeds]
+
+
+def approaches(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Per-approach service, pooled over every run in `rows`.
+
+    Pooled rather than averaged: an approach's mean delay is its total
+    delay over its total requested vehicles, across the whole split. A
+    plain mean of per-run means would weight a light workload's north arm
+    the same as a heavy one's, and the question here is how well each arm
+    was served by this controller overall.
+    """
+    pooled: Dict[str, Dict[str, float]] = {}
+    for row in rows:
+        for arm, cell in (row.get("by_approach") or {}).items():
+            into = pooled.setdefault(
+                arm, {"requested": 0, "entered": 0, "completed": 0,
+                      "waiting_to_enter": 0, "total_delay_s": 0.0,
+                      "stopped_waiting_s": 0.0})
+            for field in into:
+                into[field] += cell.get(field, 0)
+
+    table = {}
+    for arm in sorted(pooled):
+        cell = pooled[arm]
+        requested = cell["requested"] or 1
+        entered = cell["entered"] or 1
+        table[arm] = {
+            "requested": int(cell["requested"]),
+            "entered": int(cell["entered"]),
+            "completed": int(cell["completed"]),
+            "waiting_to_enter": int(cell["waiting_to_enter"]),
+            "delay": round(cell["total_delay_s"] / requested, 3),
+            "waiting": round(cell["stopped_waiting_s"] / entered, 3),
+            "completion_rate": round(cell["completed"] / requested, 4),
+        }
+    if not table:
+        return {"by_approach": {}, "worst_approach": None,
+                "worst_approach_delay": 0.0, "approach_delay_gap": 0.0,
+                "approach_waiting_gap": 0.0}
+
+    delays = {arm: cell["delay"] for arm, cell in table.items()}
+    waits = [cell["waiting"] for cell in table.values()]
+    worst = max(delays, key=delays.get)
+    return {
+        "by_approach": table,
+        "worst_approach": worst,
+        "worst_approach_delay": delays[worst],
+        "best_approach": min(delays, key=delays.get),
+        "approach_delay_gap": round(max(delays.values())
+                                    - min(delays.values()), 3),
+        "approach_waiting_gap": round(max(waits) - min(waits), 3),
+    }
 
 
 def summarise(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
@@ -191,6 +256,10 @@ def summarise(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
             statistics.pstdev(delay) if len(delay) > 1 else 0.0, 4),
         "waiting": round(statistics.fmean(waiting), 4),
         "completed": round(statistics.fmean(per_workload("completed")), 2),
+        "requested": round(statistics.fmean(per_workload("requested")), 2),
+        "completion_rate": round(
+            sum(r["completed"] for r in rows)
+            / max(sum(r["requested"] for r in rows), 1), 4),
         "pending": round(statistics.fmean(per_workload("pending")), 2),
         "queue": round(statistics.fmean(per_workload("queue")), 3),
         "mean_green": round(statistics.fmean(per_workload("mean_green")), 2),
@@ -200,6 +269,15 @@ def summarise(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         "crosscheck_ok": all(r["crosscheck_ok"] for r in rows),
         "per_workload_delay": [round(v, 4) for v in delay],
         "per_workload_waiting": [round(v, 4) for v in waiting],
+        "per_workload_name": [group[0]["workload_name"]
+                              for _, group in sorted(by_workload.items())],
+        "per_workload_completed": [
+            round(v, 2) for v in per_workload("completed")],
+        "per_workload_requested": [
+            round(v, 2) for v in per_workload("requested")],
+        "per_workload_pending": [
+            round(v, 2) for v in per_workload("pending")],
+        **approaches(rows),
     }
 
 
@@ -247,6 +325,11 @@ def discover_runs(runs_dir: str) -> List[Dict[str, Any]]:
                 "best_validation_total_delay"),
             "training_validation_episode": summary.get(
                 "best_validation_episode"),
+            # None, not False, when the run predates the flag. A run with
+            # no record of which benchmark it trained on has not been
+            # shown to match, and treating the absence as "draw" is how a
+            # model trained on the test traffic gets scored on it.
+            "holdout": summary.get("holdout"),
         })
     return found
 
@@ -255,23 +338,51 @@ def select(profile_name: str = "standard",
            runs_dir: str = "output/indian_20261125/runs",
            out_dir: str = "output/selection", seeds_per_workload: int = 3,
            duration_s: float = 900.0, workers: int = 8,
-           ensemble_sizes: Sequence[int] = (3, 5), quiet: bool = False
-           ) -> Dict[str, Any]:
+           ensemble_sizes: Sequence[int] = (3, 5), holdout: bool = False,
+           quiet: bool = False) -> Dict[str, Any]:
     from rl.timing_profile import get_profile
-    from training.workload_library import describe, split, sumo_seeds
+    from training.workload_library import (describe, schedules_overlap,
+                                            split, sumo_seeds)
 
     started = time.time()
     profile = get_profile(profile_name)
     os.makedirs(out_dir, exist_ok=True)
 
-    validation = split("validation", duration_s=duration_s)
-    test = split("test", duration_s=duration_s)
+    validation = split("validation", duration_s=duration_s, holdout=holdout)
+    test = split("test", duration_s=duration_s, holdout=holdout)
     val_seeds = sumo_seeds("validation", seeds_per_workload)
     test_seeds = sumo_seeds("test", seeds_per_workload)
     menu = [float(d) for d in profile.durations]
     runs = discover_runs(runs_dir)
     if not runs:
         raise SystemExit("No finished training runs under {}".format(runs_dir))
+
+    # The splits must be disjoint, and this is cheap enough to check every
+    # time rather than trust. Until 1 Dec 2026 they were not, and nothing
+    # in this script would have noticed.
+    train_split = split("train", duration_s=duration_s, holdout=holdout)
+    shared = schedules_overlap(train_split, validation, test)
+    if shared:
+        raise SystemExit(
+            "Splits share {} vehicle schedule(s): {}. A score measured "
+            "here would be a score on training traffic."
+            .format(len(shared),
+                    "; ".join(" = ".join(names)
+                              for names in list(shared.values())[:4])))
+
+    # And the runs must have been trained on the benchmark being scored.
+    mismatched = [run for run in runs if bool(run.get("holdout")) != holdout]
+    if mismatched:
+        raise SystemExit(
+            "{} of {} runs were trained on the {} benchmark but selection "
+            "was asked for the {} one ({}...). Scoring a model on a split "
+            "it was not trained against reports the wrong question's "
+            "answer. Re-train with {}or drop --holdout here."
+            .format(len(mismatched), len(runs),
+                    "holdout" if not holdout else "draw (or an unrecorded)",
+                    "holdout" if holdout else "draw",
+                    ", ".join(r["name"] for r in mismatched[:4]),
+                    "--holdout " if holdout else "out --holdout "))
 
     def say(text=""):
         if not quiet:
@@ -282,6 +393,9 @@ def select(profile_name: str = "standard",
         profile.name, len(runs), seeds_per_workload))
     say("  validation seeds {}   test seeds {}".format(val_seeds, test_seeds))
     say("  selection metric: {}".format(METRIC))
+    say("  benchmark: {}".format(
+        "holdout - whole demand patterns reserved"
+        if holdout else "draw - every split its own realisation"))
     say("=" * 78)
 
     all_rows: List[Dict[str, Any]] = []
@@ -293,7 +407,7 @@ def select(profile_name: str = "standard",
     for ns, ew in itertools.product(menu, menu):
         tasks += expand("fixed ns{:g}/ew{:g}".format(ns, ew), "fixed",
                         "validation", profile.name, duration_s, val_seeds,
-                        len(validation), ns=ns, ew=ew)
+                        len(validation), holdout=holdout, ns=ns, ew=ew)
     rows = run_tasks(tasks, workers, "fixed grid", quiet)
     all_rows += rows
     grid = []
@@ -318,7 +432,7 @@ def select(profile_name: str = "standard",
     for run in runs:
         tasks += expand(run["name"], "model", "validation", profile.name,
                         duration_s, val_seeds, len(validation),
-                        paths=[run["path"]])
+                        holdout=holdout, paths=[run["path"]])
     rows = run_tasks(tasks, workers, "runs", quiet)
     all_rows += rows
     for run in runs:
@@ -349,6 +463,7 @@ def select(profile_name: str = "standard",
                 "paths": [m["path"] for m in members]})
             tasks += expand(name, "model", "validation", profile.name,
                             duration_s, val_seeds, len(validation),
+                            holdout=holdout,
                             paths=[m["path"] for m in members])
     rows = run_tasks(tasks, workers, "ensembles", quiet)
     all_rows += rows
@@ -416,7 +531,7 @@ def select(profile_name: str = "standard",
     tasks = []
     for label, kind, extra in report:
         tasks += expand(label, kind, "test", profile.name, duration_s,
-                        test_seeds, len(test), **extra)
+                        test_seeds, len(test), holdout=holdout, **extra)
     rows = run_tasks(tasks, workers, "test", quiet)
     all_rows += rows
     test_table = []
@@ -443,23 +558,97 @@ def select(profile_name: str = "standard",
     test_table.sort(key=lambda row: row["delay"])
 
     say("")
-    say("{:<34} {:>9} {:>9} {:>10} {:>8} {:>7}  {}".format(
-        "controller (test split)", "delay/veh", "wait/veh", "completed",
-        "pending", "green", "vs best fixed"))
-    say("-" * 104)
+    say("{:<34} {:>9} {:>9} {:>14} {:>8} {:>7}  {}".format(
+        "controller (test split)", "delay/veh", "wait/veh",
+        "completed/req", "pending", "green", "vs best fixed"))
+    say("-" * 108)
     for row in test_table:
         versus = row["against_best_fixed"]
-        say("{:<34} {:>9.2f} {:>9.2f} {:>10.1f} {:>8.1f} {:>7.1f}  {}".format(
+        say("{:<34} {:>9.2f} {:>9.2f} {:>14} {:>8.1f} {:>7.1f}  {}".format(
             row["controller"], row["delay"], row["waiting"],
-            row["completed"], row["pending"], row["mean_green"],
+            "{:.0f}/{:.0f}".format(row["completed"], row["requested"]),
+            row["pending"], row["mean_green"],
             "-" if versus is None else "{:+.1f} %  wins {}/{}  worst {:+.2f} s"
             .format(versus["relative_change_percent"], versus["wins"],
                     versus["of"], versus["worst"])))
 
+    # ---- by approach ---------------------------------------------------
+    # A junction-wide mean can be held up by starving one arm, so the
+    # same controllers are shown again arm by arm. `gap` is the spread
+    # between the best- and worst-served approach: the number that makes
+    # an unfair controller visible.
+    arms = sorted({arm for row in test_table
+                   for arm in row.get("by_approach", {})})
+    if arms:
+        say("")
+        say("delay per requested vehicle, by approach (test split)")
+        say("{:<34} {} {:>8} {:>6}".format(
+            "controller",
+            " ".join("{:>8}".format(a) for a in arms), "gap", "worst"))
+        say("-" * (41 + 9 * len(arms) + 15))
+        for row in test_table:
+            cells = row.get("by_approach", {})
+            say("{:<34} {} {:>8.2f} {:>6}".format(
+                row["controller"][:34],
+                " ".join("{:>8.2f}".format(cells.get(a, {}).get("delay", 0.0))
+                         for a in arms),
+                row.get("approach_delay_gap", 0.0),
+                str(row.get("worst_approach") or "-")))
+        say("")
+        say("mean waiting per entered vehicle, and trips completed of "
+            "requested, by approach")
+        for row in test_table:
+            cells = row.get("by_approach", {})
+            say("  {:<32} {}".format(
+                row["controller"][:32],
+                "   ".join("{} {:.2f} s {:.0f}/{:.0f}".format(
+                    a, cells.get(a, {}).get("waiting", 0.0),
+                    cells.get(a, {}).get("completed", 0),
+                    cells.get(a, {}).get("requested", 0)) for a in arms)))
+
+    # ---- by traffic pattern --------------------------------------------
+    names = test_table[0].get("per_workload_name", []) if test_table else []
+    if names:
+        say("")
+        say("delay per requested vehicle, by traffic pattern (test split)")
+        say("{:<34} {}".format("controller",
+                               " ".join("{:>14}".format(n[:14])
+                                        for n in names)))
+        say("-" * (35 + 15 * len(names)))
+        for row in test_table:
+            say("{:<34} {}".format(
+                row["controller"][:34],
+                " ".join("{:>14.2f}".format(v)
+                         for v in row["per_workload_delay"])))
+
+    reproduce = [
+        "python evaluation/select_profile_model.py --profile {} --runs {} "
+        "--out {} --seeds {} --duration {:g}{}".format(
+            profile.name, runs_dir.replace("\\", "/"),
+            out_dir.replace("\\", "/"), seeds_per_workload, duration_s,
+            " --holdout" if holdout else ""),
+        "python -m pytest tests/test_workload_splits.py -q",
+    ]
     result = {
         "selection_version": SELECTION_VERSION,
         "profile": profile.to_dict(),
         "metric": METRIC,
+        "benchmark": "holdout" if holdout else "draw",
+        "holdout": bool(holdout),
+        "runs_dir": runs_dir.replace("\\", "/"),
+        "reproduce": reproduce,
+        # The provenance that makes the result checkable: which exact
+        # vehicle schedules each split held, and the proof none was
+        # shared. `schedule_id` ignores the workload seed, so two splits
+        # that merely differ in name still collide here.
+        "schedule_ids": {
+            "train": [w.schedule_id for w in train_split],
+            "validation": [w.schedule_id for w in validation],
+            "test": [w.schedule_id for w in test],
+        },
+        "schedules_shared_between_splits": shared,
+        "sumo_seeds": {"train": sumo_seeds("train", seeds_per_workload),
+                       "validation": val_seeds, "test": test_seeds},
         "rule": ("Lowest validation mean of the metric among single runs and "
                  "averaged ensembles whose every run obeyed the timing "
                  "profile. Decided before the test split was measured."),
@@ -512,6 +701,11 @@ def main(argv=None) -> int:
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--ensembles", default="3,5",
                         help="ensemble sizes to try, comma separated")
+    parser.add_argument("--holdout", action="store_true",
+                        help="Score on the holdout benchmark, which keeps "
+                             "whole demand patterns out of training. Only "
+                             "valid for runs trained with --holdout too; "
+                             "the mismatch is refused.")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -519,7 +713,7 @@ def main(argv=None) -> int:
            seeds_per_workload=args.seeds, duration_s=args.duration,
            workers=args.workers,
            ensemble_sizes=[int(s) for s in args.ensembles.split(",") if s],
-           quiet=args.quiet)
+           holdout=args.holdout, quiet=args.quiet)
     return 0
 
 

@@ -67,15 +67,29 @@ visible, and `tests/test_workload_splits.py` fails if any do.
 `split(name, holdout=True)` adds a stricter benchmark that reserves
 whole demand patterns for validation and test.
 
-Replacement figures have not been measured yet:
+Replacement figures have still not been measured, and the twenty
+checkpoints from 25 November cannot supply them: they were trained
+before the repair, so they have seen the test traffic. Selection now
+refuses them rather than reporting a number. A fresh fleet has to be
+trained first — about an hour for both steps:
 
 ```bash
-python evaluation/select_profile_model.py --profile standard     --runs output/standard_20261125/runs     --out output/holdout_20261201/selection --seeds 3
+python training/train_fleet.py --out output/holdout_20261207/runs     --profile standard --episodes 320 --duration 900 --holdout
+
+python evaluation/select_profile_model.py --profile standard     --runs output/holdout_20261207/runs     --out output/holdout_20261207/selection --seeds 3 --holdout
 ```
 
-Until that has run, the dashboard hands the signal to Hybrid rather than
-claiming the trained model has earned it. The correction is recorded in
-full at the top of
+That comparison covers the selected model, the fixed plan tuned on
+validation, an actuated controller and max-pressure, on identical
+vehicle schedules, and reports delay per requested vehicle, mean wait,
+completed against requested and vehicles still waiting to enter —
+overall, by traffic pattern, and by approach.
+
+Until it has run, the dashboard hands the signal to Hybrid rather than
+claiming the trained model has earned it. What is verified so far, and
+what is not, is recorded in
+[output/holdout_20261207/REPRODUCE.md](output/holdout_20261207/REPRODUCE.md).
+The correction is recorded in full at the top of
 [output/standard_20261125/FINDINGS.md](output/standard_20261125/FINDINGS.md).
 
 This evaluation covers one simulated junction with generated traffic.

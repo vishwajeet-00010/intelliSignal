@@ -190,7 +190,7 @@ def train(candidate: str = "A", extension: float = 3.0,
           epsilon_end: float = 0.05, exploration_fraction: float = 0.6,
           learning_starts: int = 600, target_update: int = 400,
           reward_scale: float = 0.005, validate_every: int = 10,
-          threads: int = 1, pilot: bool = False,
+          threads: int = 1, pilot: bool = False, holdout: bool = False,
           quiet: bool = False) -> Dict[str, Any]:
     torch.set_num_threads(max(int(threads), 1))
     set_seeds(seed)
@@ -200,8 +200,16 @@ def train(candidate: str = "A", extension: float = 3.0,
     model_dir = os.path.join(out_dir, "models")
     os.makedirs(model_dir, exist_ok=True)
 
-    train_loads = split("train", duration_s=duration_s)
-    val_loads = split("validation", duration_s=duration_s)
+    # `holdout` must be passed to training and to selection together.
+    # Under it the training split never contains a ramping profile or an
+    # unusual turning split, so the validation and test scores measure
+    # transfer to a KIND of traffic rather than to another sample of a
+    # familiar kind. A model trained without it and scored with it is
+    # being asked a question it was never trained for, and the reverse
+    # quietly reports a weaker result as the stronger one - which is why
+    # the flag is written into summary.json and checked at selection.
+    train_loads = split("train", duration_s=duration_s, holdout=holdout)
+    val_loads = split("validation", duration_s=duration_s, holdout=holdout)
     train_seeds = sumo_seeds("train", 32)
     val_seeds = sumo_seeds("validation", len(val_loads))
 
@@ -370,6 +378,10 @@ def train(candidate: str = "A", extension: float = 3.0,
         "candidate": candidate, "extension": extension,
         "seed": seed, "episodes": len(history),
         "pilot": bool(pilot),
+        "holdout": bool(holdout),
+        "benchmark": "holdout" if holdout else "draw",
+        "train_schedule_ids": [w.schedule_id for w in train_loads],
+        "validation_schedule_ids": [w.schedule_id for w in val_loads],
         "seconds_per_episode": round(elapsed / max(len(history), 1), 2),
         "best_validation_total_delay": best_delay,
         "best_validation_episode": best_episode,
@@ -439,6 +451,12 @@ def main(argv=None) -> int:
     parser.add_argument("--pilot", action="store_true",
                         help="three episodes, to measure runtime and catch "
                              "failures before committing to a budget")
+    parser.add_argument("--holdout", action="store_true",
+                        help="Train on the holdout benchmark, which keeps "
+                             "ramping profiles and unusual turning splits "
+                             "out of training entirely. Pass it to "
+                             "evaluation/select_profile_model.py too, or "
+                             "not at all.")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -453,7 +471,7 @@ def main(argv=None) -> int:
           learning_starts=args.learning_starts,
           target_update=args.target_update, reward_scale=args.reward_scale,
           validate_every=args.validate_every, threads=args.threads,
-          pilot=args.pilot, quiet=args.quiet)
+          pilot=args.pilot, holdout=args.holdout, quiet=args.quiet)
     return 0
 
 
