@@ -226,8 +226,13 @@ class HybridDecision:
                 plan, self.stopped_because or "No comparison completed."))
         check = self.checks[-1]
         if self.dqn_won:
-            return ("Hybrid selected the DQN after {} check{}. Mean waiting "
-                    "was {:.2f} s with fixed time and {:.2f} s with the DQN."
+            # "on this traffic" is not padding. Hybrid tests one workload
+            # at one set of limits, and the sentence is read off the
+            # screen as though it were a finding about the controller.
+            # It is not one, and it does not promote anything.
+            return ("Hybrid selected the DQN for this traffic after {} "
+                    "check{}. Mean waiting was {:.2f} s with fixed time and "
+                    "{:.2f} s with the DQN."
                     .format(len(self.checks), "" if len(self.checks) == 1 else "s",
                             check.fixed_waiting, check.dqn_waiting))
         return ("Hybrid selected tuned fixed time ({}) after {} check{}. Mean "

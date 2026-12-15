@@ -545,3 +545,86 @@ def test_a_vehicle_that_never_entered_is_charged_from_its_own_second():
     # so reports 400 s rather than 890 s for the same run.
     assert assumed["unserved_insertion_delay_s"] == 400.0
     assert named["mean_total_delay_per_requested"] >         assumed["mean_total_delay_per_requested"]
+
+
+# ===========================================================================
+# The clock
+# ===========================================================================
+# A successful search reported "300 s of 300 s used" and "0 s" left while
+# the decision beside it said the search took 83 s. `elapsed_s` was
+# `time.time() - started_at` with no end stamp, so it measured how long
+# the page had been open, not how long the work took. Both numbers were
+# on screen at once, and the wrong one was the bigger one.
+def _stopped_job(limit=300.0, ran_for=83.0):
+    workload = small_workload(duration=120.0)
+    job = hybrid_job.HybridJob(
+        workload,
+        HybridLimits(wall_clock_s=limit, max_episodes=0, patience=3),
+        FixedPlan(20, 20, 3, 2, "configured"))
+    job.started_at = time.time() - ran_for
+    job.deadline = job.started_at + limit
+    job.finished_at = job.started_at + ran_for
+    job.state = "done"
+    return job
+
+
+def test_the_search_clock_stops_when_the_search_does():
+    job = _stopped_job()
+    first = job.status()
+    time.sleep(1.1)
+    second = job.status()
+    assert first["elapsed_s"] == second["elapsed_s"], (
+        "the elapsed time moved after the search had finished: {} then {}"
+        .format(first["elapsed_s"], second["elapsed_s"]))
+    assert first["remaining_s"] == second["remaining_s"]
+
+
+def test_a_finished_search_reports_the_time_it_actually_took():
+    job = _stopped_job(limit=300.0, ran_for=83.0)
+    status = job.status()
+    assert 82.0 <= status["elapsed_s"] <= 84.0
+    assert 216.0 <= status["remaining_s"] <= 218.0
+    assert status["elapsed_s"] + status["remaining_s"] == pytest.approx(
+        status["limit_s"], abs=1.0)
+
+
+def test_the_clock_still_runs_while_the_search_is_running():
+    """Freezing it must not freeze it early."""
+    workload = small_workload(duration=120.0)
+    job = hybrid_job.HybridJob(
+        workload, HybridLimits(wall_clock_s=300.0, max_episodes=0,
+                               patience=3),
+        FixedPlan(20, 20, 3, 2, "configured"))
+    job.started_at = time.time() - 10.0
+    job.deadline = job.started_at + 300.0
+    first = job.elapsed_s
+    time.sleep(1.1)
+    assert job.elapsed_s > first
+    assert not job.finished
+
+
+def test_finishing_early_is_not_the_same_as_running_out_of_time():
+    early = _stopped_job(limit=300.0, ran_for=83.0)
+    assert not early.timed_out
+
+    late = _stopped_job(limit=300.0, ran_for=300.0)
+    assert late.timed_out, (
+        "a search that used its whole budget must be reported as timed "
+        "out, because its answer is the best it managed rather than the "
+        "best it could find")
+
+
+def test_the_clock_stops_even_when_the_search_fails(staged, monkeypatch):
+    def explode(*args, **kwargs):
+        raise RuntimeError("scripted failure")
+
+    monkeypatch.setattr(hybrid_job.HybridJob, "_search", explode)
+    job = run_job(small_workload(duration=120.0),
+                  HybridLimits(wall_clock_s=300.0, max_episodes=0,
+                               patience=3))
+    assert job.state == "failed"
+    assert job.finished, "a failed search must still stop its clock"
+    first = job.status()["elapsed_s"]
+    time.sleep(1.1)
+    assert job.status()["elapsed_s"] == first
+

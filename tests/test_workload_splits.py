@@ -192,3 +192,52 @@ def test_the_schedule_id_changes_when_one_vehicle_moves():
     before = workload.schedule_id
     workload.vehicles[0].depart += 1.0
     assert workload.schedule_id != before
+
+
+# ---------------------------------------------------------------------------
+# The traffic the dashboard demonstrates on
+# ---------------------------------------------------------------------------
+# The Method page tells the reader that the demonstration traffic is a
+# fourth set, "separate from all three", so a demonstration can never
+# accidentally be run on the evidence. Nothing checked that. These do.
+def _preset_workloads():
+    from simulation.engine import PRESET_ORDER, preset_workload
+
+    return {key: preset_workload(key, 900.0) for key in PRESET_ORDER}
+
+
+def test_no_demo_preset_is_a_training_validation_or_test_schedule():
+    every = {}
+    for holdout in (False, True):
+        for name in SPLITS:
+            for workload in split(name, 900.0, holdout=holdout):
+                every.setdefault(workload.schedule_id, []).append(
+                    "{}{}/{}".format(name, "-holdout" if holdout else "",
+                                     workload.name))
+
+    clashes = {key: (workload.name, every[workload.schedule_id])
+               for key, workload in _preset_workloads().items()
+               if workload.schedule_id in every}
+    assert not clashes, (
+        "a dashboard preset is one of the benchmark schedules, so a "
+        "demonstration would be running on the evidence: {}".format(clashes))
+
+
+def test_the_demo_presets_are_five_different_patterns():
+    """Five cards that silently showed the same traffic would make the
+    Traffic page a lie, and nothing else would notice."""
+    seen = {}
+    for key, workload in _preset_workloads().items():
+        seen.setdefault(workload.schedule_id, []).append(key)
+    shared = {k: v for k, v in seen.items() if len(v) > 1}
+    assert not shared, "presets sharing a schedule: {}".format(shared)
+
+
+def test_the_method_page_table_matches_the_real_split_sizes():
+    """The page states 18, 6, 6 and 5. If the library stops agreeing,
+    the page becomes wrong and only a reader would catch it."""
+    assert len(split("train")) == 18
+    assert len(split("validation")) == 6
+    assert len(split("test")) == 6
+    assert len(_preset_workloads()) == 5
+

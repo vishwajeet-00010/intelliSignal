@@ -47,6 +47,21 @@ def text_of(app) -> str:
     return "\n".join(parts).lower()
 
 
+@pytest.fixture(autouse=True)
+def _empty_run_store(tmp_path, monkeypatch):
+    """Every dashboard test starts with no runs saved.
+
+    `results/runs` is gitignored, so it holds whatever the person at this
+    machine has simulated. Tests that assert a page offers "Run the
+    junction" rather than a restored result passed or failed depending on
+    that - green on a clean checkout, red for anyone who had used the
+    dashboard once. Each test now gets its own empty store.
+    """
+    import simulation.engine as engine
+
+    monkeypatch.setattr(engine, "RUN_DIR", str(tmp_path / "runs"))
+
+
 @pytest.fixture()
 def app():
     at = AppTest.from_file(DASHBOARD, default_timeout=300)
@@ -410,3 +425,150 @@ def test_the_run_length_and_seed_also_survive_a_page_change(app):
         open_page(app, page)
         assert app.session_state["duration_s"] == 600.0, page
         assert app.session_state["seed"] == 4242, page
+
+
+# ===========================================================================
+# The three faults my friend hit on a clean Windows checkout
+# ===========================================================================
+# All three were reproduced here before they were fixed, which is the
+# only reason they are believable as fixed.
+
+
+# --- the Ready-made preset crash -------------------------------------------
+def test_choosing_a_preset_card_after_the_sidebar_does_not_crash(app):
+    """Pick Off-peak in the sidebar, then "Use this" on another card.
+
+    `preset` and `traffic_kind` are the keys of two sidebar widgets, and
+    the sidebar is drawn before the page body, so writing them from
+    inside `if st.button(...)` happened after those widgets existed.
+    Streamlit refuses that outright, and the app died with
+    StreamlitWidgetAlreadyInstantiatedError.
+    """
+    open_page(app, "Traffic")
+    app.sidebar.selectbox[0].set_value("offpeak").run()
+    assert app.session_state["preset"] == "offpeak"
+
+    button = next(b for b in app.button if b.key == "preset_typical")
+    button.click().run()
+
+    assert not app.exception, "choosing a preset card raised {}".format(
+        app.exception)
+    assert app.session_state["preset"] == "typical"
+    assert app.session_state["traffic_kind"] == "preset"
+
+
+def test_the_sidebar_and_the_in_use_badge_follow_the_card(app):
+    """One choice, shown in three places, all of which must agree."""
+    open_page(app, "Traffic")
+    app.sidebar.selectbox[0].set_value("offpeak").run()
+    next(b for b in app.button if b.key == "preset_peak").click().run()
+
+    assert app.sidebar.selectbox[0].value == "peak"
+    # The card that is in use shows a badge instead of a button, so the
+    # chosen card is exactly the one with no "Use this".
+    offered = {b.key for b in app.button if (b.key or "").startswith("preset_")}
+    assert "preset_peak" not in offered
+    assert "preset_offpeak" in offered
+
+
+def test_changing_the_preset_clears_the_previous_result(app):
+    """A run belongs to the traffic it was measured on, and to no other."""
+    open_page(app, "Traffic")
+    app.session_state["job_key"] = "a run of the previous preset"
+    next(b for b in app.button if b.key == "preset_burst").click().run()
+    assert app.session_state["job_key"] == ""
+
+
+# --- the blank DQN panel ---------------------------------------------------
+def _choose_controller(app, name):
+    radio = next(r for r in app.radio if r.label == "Controller")
+    radio.set_value(name).run()
+    return app
+
+
+def test_the_dqn_slot_stays_on_the_page_when_the_model_is_unavailable(app):
+    """Answering "why is the DQN not running" by removing the question
+    would not be an answer."""
+    open_page(app, "Control room")
+    radio = next(r for r in app.radio if r.label == "Controller")
+    # The options are the labels the user reads, not the internal keys.
+    assert any("dqn" in str(option).lower() for option in radio.options), (
+        "the DQN slot disappeared instead of explaining itself: {}"
+        .format(radio.options))
+    assert len(radio.options) == 4, "all four controllers stay on offer"
+
+
+def test_an_unavailable_dqn_gives_the_actual_reason(app):
+    open_page(app, "Control room")
+    _choose_controller(app, "dqn")
+    body = text_of(app)
+    assert "withdrawn" in body or "cannot take the signal" in body
+    assert "hybrid" in body, "the page must say what decides instead"
+
+
+def test_pressing_run_with_an_unavailable_dqn_does_not_blank_the_page(app):
+    """The fault as reported: the DQN slot said it was unavailable and
+    everything under it was empty.
+
+    `st.stop()` ended the script at that line, so the explanation, the
+    junction and the rest of the page were never drawn. The page has to
+    say nothing ran, and still be a page.
+    """
+    open_page(app, "Control room")
+    _choose_controller(app, "dqn")
+    before = len(app.markdown)
+
+    next(b for b in app.button if b.key == "run_button").click().run()
+
+    assert not app.exception
+    after = len(app.markdown)
+    assert after >= before, (
+        "the page lost {} blocks when Run was pressed, which is the blank "
+        "panel".format(before - after))
+    body = text_of(app)
+    assert "nothing was run" in body, "the page must say that nothing ran"
+    assert "pre-computed" in body, (
+        "the standing promise that nothing is pre-computed must survive")
+
+
+def test_a_controller_that_has_not_run_says_so_rather_than_showing_nothing(app):
+    """The junction label itself is inside an HTML component that this
+    harness cannot read, so what is checked is the note beside it."""
+    open_page(app, "Control room")
+    _choose_controller(app, "max_pressure")
+    body = text_of(app)
+    assert "run the junction" in body
+    assert "pre-computed" in body
+
+
+# --- the withdrawn benchmark ----------------------------------------------
+def test_the_model_page_does_not_present_withdrawn_figures_as_results(app):
+    """14.97 s, 25.32 s, -40.9 % and 6/6 were printed as live tiles with
+    a correction above them. A correction above a result still reads as
+    a result."""
+    open_page(app, "The model")
+    body = text_of(app)
+    assert "withdrawn" in body
+    for figure in ("14.97", "25.32", "40.9", "6 / 6"):
+        assert figure not in body, (
+            "{} is still presented as a current measurement".format(figure))
+
+
+def test_the_model_page_says_what_would_replace_the_withdrawn_figures(app):
+    open_page(app, "The model")
+    code = "\n".join(str(getattr(c, "value", "")) for c in app.code)
+    assert "train_fleet" in code and "select_profile_model" in code, (
+        "the page must give the command that produces valid figures")
+
+
+def test_the_selection_report_is_marked_as_the_withdrawn_benchmark(app):
+    """It ranked twenty runs on the same shared schedules."""
+    open_page(app, "The model")
+    assert "withdrawn benchmark" in text_of(app)
+
+
+def test_the_model_is_not_allowed_to_take_the_signal(app):
+    """The statuses on the sidebar and the Model page are one fact."""
+    open_page(app, "The model")
+    assert "hybrid decides" in text_of(app)
+

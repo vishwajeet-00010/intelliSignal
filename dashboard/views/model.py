@@ -65,21 +65,66 @@ def _registry_card(status: Dict[str, Any]) -> None:
         ui.footnote(record["note"])
 
 
+def _withdrawn_measurement(record: Dict[str, Any],
+                           invalid: Dict[str, Any]) -> None:
+    """Figures that were measured, but not of what they were said to be.
+
+    They are kept rather than deleted, because deleting a published
+    number leaves no trace that it was ever claimed. What they must not
+    do is sit under a heading that still reads as a current result: the
+    page used to print 14.97 s against 25.32 s, "-40.9 %" and "6 / 6
+    patterns won" as live tiles with a correction above them, which is
+    the shape of a result, not of a withdrawal.
+    """
+    measurement = record.get("measurement") or {}
+    paired = measurement.get("paired") or {}
+
+    st.markdown("### ~~What it was measured at~~ — withdrawn {}".format(
+        invalid.get("on", "")))
+    ui.note("{} {}".format(invalid.get("why", ""),
+                           invalid.get("what_it_means", "")).strip(),
+            "bad", "These figures do not describe unseen traffic")
+
+    with st.expander("The withdrawn figures, kept as a record of what was "
+                     "claimed"):
+        st.caption(
+            "Measured correctly, on traffic that was supposed to be unseen "
+            "and was not. They are not evidence about this model's "
+            "generalisation and are not used anywhere on this dashboard.")
+        st.dataframe(pd.DataFrame([
+            {"Withdrawn figure": "Model, delay per requested vehicle",
+             "Value": "{:.2f} s".format(measurement["mean_total_delay"])},
+            {"Withdrawn figure": "Fixed plan it was compared with",
+             "Value": "{:.2f} s".format(
+                 measurement.get("baseline_total_delay", 0.0))},
+            {"Withdrawn figure": "Difference as reported",
+             "Value": "{:+.1f} %".format(
+                 100.0 * (measurement["mean_total_delay"]
+                          - measurement["baseline_total_delay"])
+                 / measurement["baseline_total_delay"])
+             if measurement.get("baseline_total_delay") else "--"},
+            {"Withdrawn figure": "Patterns won, as reported",
+             "Value": "{} / {}".format(paired.get("wins", "--"),
+                                       paired.get("workloads", "--"))},
+        ]), hide_index=True, width="stretch")
+        st.caption("Fixed by: {}".format(invalid.get("fixed_by", "")))
+
+    st.markdown("**What would replace them**")
+    st.code(invalid.get("to_replace_it", ""), language="bash")
+    st.caption(
+        "Until that has run there is no measurement of this model on "
+        "traffic it has not seen, which is why it is not allowed to take "
+        "the signal and Hybrid decides instead.")
+
+
 def _measurement(record: Dict[str, Any]) -> None:
     measurement = record.get("measurement") or {}
     if not measurement.get("mean_total_delay"):
         return
     invalid = record.get("measurement_invalidated") or {}
     if invalid:
-        ui.note("{} {}".format(invalid.get("why", ""),
-                               invalid.get("what_it_means", "")).strip(),
-                "bad",
-                "The figures below do not mean what they say "
-                "(corrected {})".format(invalid.get("on", "")))
-        st.caption("Fixed by: {}".format(invalid.get("fixed_by", "")))
-        st.caption("To replace them: `{}`".format(
-            invalid.get("to_replace_it", "")))
-        st.write("")
+        _withdrawn_measurement(record, invalid)
+        return
     paired = measurement.get("paired") or {}
     st.markdown("### What it was measured at")
     st.caption(
@@ -107,7 +152,18 @@ def _measurement(record: Dict[str, Any]) -> None:
     ])
 
 
-def _selection(report: Dict[str, Any]) -> None:
+def _selection(report: Dict[str, Any],
+               invalid: Dict[str, Any] = None) -> None:
+    if invalid and report:
+        # The ranking, the fixed-plan grid and the test table in this
+        # report were all measured on the same shared schedules. Showing
+        # them under "How it was chosen" without saying so would put a
+        # withdrawn benchmark back on the page by another door.
+        ui.note(
+            invalid.get("selection_report_also_invalid")
+            or "This selection report was produced on the same traffic the "
+               "withdrawn measurement used.",
+            "bad", "The selection below is from the withdrawn benchmark")
     if not report:
         ui.note(
             "No selection report is recorded for the active model, so this "
@@ -116,7 +172,8 @@ def _selection(report: Dict[str, Any]) -> None:
             "one.", "warn")
         return
 
-    st.markdown("### How it was chosen")
+    st.markdown("### How it was chosen{}".format(
+        " (withdrawn benchmark)" if invalid else ""))
     st.caption(report.get("rule", ""))
     runs = report.get("runs") or []
     ensembles = report.get("ensembles") or []
@@ -237,7 +294,8 @@ def render(ctx: Dict[str, Any]) -> None:
     st.divider()
     _measurement(record)
     st.divider()
-    _selection(selection_report(status.get("profile", OPERATING_PROFILE)))
+    _selection(selection_report(status.get("profile", OPERATING_PROFILE)),
+               record.get("measurement_invalidated") or {})
     st.divider()
     _training(record)
 

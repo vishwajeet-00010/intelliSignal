@@ -242,7 +242,8 @@
         "why": "The validation and test splits it was measured on shared their vehicle schedules with the training split. training/workload_library.py stated every count, window and turning split explicitly, spread departures evenly and assigned vehicle classes by largest remainder, so the workload seed changed the identifier and nothing else. All twelve validation and test workloads were training schedules with a different SUMO seed.",
         "what_it_means": "The model was trained correctly and the run that produced it is unaffected. What is not supported is the claim about how it handles traffic it has not seen: the reported figures describe the training traffic.",
         "fixed_by": "The generator now draws the demand level, turning splits, arrival times and vehicle mix from the seed, and ResolvedWorkload.schedule_id makes a shared schedule visible. tests/test_workload_splits.py pins both.",
-        "to_replace_it": "python evaluation/select_profile_model.py --profile standard --runs output/standard_20261125/runs --out output/holdout_20261201/selection --seeds 3"
+        "to_replace_it": "Two steps, in this order, about an hour in all. The 25 November checkpoints cannot be re-used - they were trained before the generator was repaired, so they have seen the test traffic, and selection now refuses them. 1) python training/train_fleet.py --out output/holdout_20261207/runs --profile standard --episodes 320 --duration 900 --holdout  2) python evaluation/select_profile_model.py --profile standard --runs output/holdout_20261207/runs --out output/holdout_20261207/selection --seeds 3 --holdout",
+        "selection_report_also_invalid": "output/standard_20261125/selection/selection.json was produced on the same shared schedules, so the validation ranking, the fixed-plan grid and the test table in it describe the training traffic too. It is kept as a record of what was run, not as evidence about unseen traffic."
       }
     }
   }

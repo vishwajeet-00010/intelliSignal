@@ -37,6 +37,8 @@ The Python requirements include SUMO. The repository also includes the trained m
 
 Choose a traffic pattern in the sidebar, then select a controller in **Control room** and click **Run the junction**. Open **Compare** to run several controllers side by side.
 
+**What you will see on a fresh checkout.** The DQN slot reads *DQN (trained) — unavailable*, and the sidebar says *Hybrid decides*. That is the current, correct state, not a broken install: the model loads and passes its fingerprint and timing checks, but the measurement that would justify putting it in charge was withdrawn on 1 December 2026 (see [Results](#results)), so nothing shows it beating a fixed plan on traffic it has not seen. Fixed-time, actuated and max-pressure all run normally, and **Compare → Hybrid** will tune a plan and test the model against it on whatever traffic you choose. The screenshot above predates the withdrawal.
+
 ## How it works
 
 - **Traffic.** Choose a preset, enter traffic lane by lane, or upload a traffic count of a real junction. SUMO receives an explicit list of vehicles, including motorcycles, cars, auto-rickshaws, and buses. Each controller in a comparison gets the same vehicle list and simulation seed.

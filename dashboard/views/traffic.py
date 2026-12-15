@@ -25,6 +25,27 @@ from simulation.engine import (PRESET_ORDER, PRESETS, fleet_summary,
                                green_value, preset_workload)
 
 
+def _use_preset(key: str) -> None:
+    """Switch to a ready-made pattern, from a button callback.
+
+    This has to be a callback rather than the body of an `if st.button`.
+    `preset` and `traffic_kind` are the keys of two sidebar widgets, and
+    the sidebar is drawn before the page, so by the time a card's button
+    is handled in the page body those widgets already exist this run and
+    Streamlit refuses the assignment outright - picking Off-peak in the
+    sidebar and then pressing "Use this" on another card crashed the app
+    with StreamlitWidgetAlreadyInstantiatedError.
+
+    A callback runs BEFORE the script re-executes, so neither widget has
+    been created yet and both may still be set. Streamlit reruns after a
+    click on its own, so there is no `st.rerun()` here either.
+    """
+    st.session_state["preset"] = key
+    st.session_state["traffic_kind"] = "preset"
+    # The previous pattern's runs do not belong to this one.
+    state.reset_traffic()
+
+
 def _preset_cards() -> None:
     chosen = state.get("preset")
     st.markdown("#### Ready-made traffic")
@@ -43,12 +64,10 @@ def _preset_cards() -> None:
                 if key == chosen:
                     st.markdown(ui.badge("in use", "ok"),
                                 unsafe_allow_html=True)
-                elif st.button("Use this", key="preset_" + key,
-                               width="stretch"):
-                    state.put("preset", key)
-                    state.put("traffic_kind", "preset")
-                    state.reset_traffic()
-                    st.rerun()
+                else:
+                    st.button("Use this", key="preset_" + key,
+                              width="stretch", on_click=_use_preset,
+                              args=(key,))
     st.caption(PRESETS[chosen].detail if chosen in PRESETS else "")
 
 

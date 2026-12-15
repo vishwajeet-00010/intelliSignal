@@ -100,10 +100,14 @@ def _hybrid_section(workload, ctx) -> None:
     limits = HybridLimits(wall_clock_s=float(limit_min) * 60,
                           max_episodes=int(episodes), patience=int(patience))
     if job is not None:
-        hybrid_panel.progress(job.status())
+        # A running search gets the progress bar; a finished one gets its
+        # actual duration. Showing the bar either way meant a completed
+        # search kept "using" time it had never spent.
         if job.alive:
+            hybrid_panel.progress(job.status())
             time.sleep(1.0)
             st.rerun()
+        hybrid_panel.completed(job.status())
         if job.decision is not None:
             hybrid_panel.decision(job.decision.to_dict())
             return

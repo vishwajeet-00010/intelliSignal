@@ -81,6 +81,7 @@ class HybridJob:
         self.validation_seeds = [int(seed) for seed in validation_seeds]
 
         self.started_at: Optional[float] = None
+        self.finished_at: Optional[float] = None
         self.deadline: Optional[float] = None
         self.state = "idle"       # idle | running | done | cancelled | failed
         self.phase = "not started"
@@ -99,13 +100,43 @@ class HybridJob:
 
     @property
     def elapsed_s(self) -> float:
-        return 0.0 if self.started_at is None else time.time() - self.started_at
+        """How long the search ran - and it STOPS when the search does.
+
+        This used to be `time.time() - started_at` with no end stamp, so
+        the clock kept running after the search had finished. A search
+        that found its answer in 83 seconds was still shown as "300 s of
+        300 s used" with "0 s" left once five minutes of real time had
+        passed, directly contradicting the 83 s the decision itself
+        reported. The number was measuring how long the page had been
+        open, not how long the work took.
+        """
+        if self.started_at is None:
+            return 0.0
+        end = self.finished_at if self.finished_at is not None else time.time()
+        return max(end - self.started_at, 0.0)
 
     @property
     def remaining_s(self) -> float:
+        """Budget left. Frozen once the search ends, like the elapsed."""
         if self.deadline is None:
             return float(self.limits.wall_clock_s)
+        if self.finished_at is not None:
+            return max(self.deadline - self.finished_at, 0.0)
         return max(self.deadline - time.time(), 0.0)
+
+    @property
+    def finished(self) -> bool:
+        return self.finished_at is not None
+
+    @property
+    def timed_out(self) -> bool:
+        """Ran out of budget, as opposed to finishing with time to spare.
+
+        The difference matters: one means the answer is the best that
+        could be found in the time, the other means the search was done.
+        """
+        return (self.finished and self.deadline is not None
+                and self.finished_at >= self.deadline)
 
     def _say(self, message: str) -> None:
         with self._lock:
@@ -168,6 +199,9 @@ class HybridJob:
             "elapsed_s": round(self.elapsed_s, 1),
             "remaining_s": round(self.remaining_s, 1),
             "limit_s": float(self.limits.wall_clock_s),
+            "alive": self.alive,
+            "finished": self.finished,
+            "timed_out": self.timed_out,
             "messages": messages, "error": self.error,
             "workload_id": self.workload.workload_id,
             "decision": self.decision.to_dict() if self.decision else None,
@@ -197,6 +231,10 @@ class HybridJob:
                 stopped_because="the background search raised an error",
                 elapsed_s=self.elapsed_s)
         finally:
+            # Before the sweep, and in `finally`, so the clock stops on
+            # every exit: finished, cancelled or failed.
+            if self.finished_at is None:
+                self.finished_at = time.time()
             self._sweep_inputs()
 
     # ------------------------------------------------------------------

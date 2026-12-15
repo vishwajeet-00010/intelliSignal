@@ -24,7 +24,13 @@ import streamlit as st
 
 # ---------------------------------------------------------------------------
 def progress(status: Dict[str, Any]) -> None:
-    """The live state of a running search."""
+    """The live state of a RUNNING search.
+
+    Only while it is running. A finished search goes to `completed`:
+    showing a progress bar for work that is over was what let a search
+    that took 83 seconds read as "300 s of 300 s used, 0 s left", simply
+    because the page had been open for five minutes.
+    """
     limit = max(float(status.get("limit_s") or 1.0), 1.0)
     elapsed = float(status.get("elapsed_s") or 0.0)
     remaining = float(status.get("remaining_s") or 0.0)
@@ -39,6 +45,49 @@ def progress(status: Dict[str, Any]) -> None:
         st.caption("Wall-clock time, not simulated time. A 1800 s "
                    "simulation runs in about 15 s.")
 
+    _messages(status)
+
+
+def completed(status: Dict[str, Any]) -> None:
+    """A search that is over: how long it took, and whether time ran out.
+
+    Early completion and a timeout are different answers. One says the
+    search finished and this is its result; the other says the clock
+    beat it and the result is the best it managed. The panel used to
+    show neither - just a bar that crept to full as the page aged.
+    """
+    limit = max(float(status.get("limit_s") or 1.0), 1.0)
+    elapsed = float(status.get("elapsed_s") or 0.0)
+    timed_out = bool(status.get("timed_out"))
+    state = str(status.get("state", ""))
+
+    if state == "failed":
+        st.error("The search failed after {:.0f} s. {}".format(
+            elapsed, status.get("error", "")))
+    elif state == "cancelled":
+        st.warning("Stopped by hand after {:.0f} s of the {:.0f} s "
+                   "allowed.".format(elapsed, limit))
+    elif timed_out:
+        st.warning("The {:.0f} s limit ran out. What is below is the best "
+                   "the search managed in the time, not the best it could "
+                   "find.".format(limit))
+    else:
+        st.success("Finished in {:.0f} s, with {:.0f} s of the {:.0f} s "
+                   "limit unused.".format(
+                       elapsed, max(limit - elapsed, 0.0), limit))
+
+    columns = st.columns([1.2, 1.2, 2.6])
+    columns[0].metric("Search took", "{:.0f} s".format(elapsed))
+    columns[1].metric("Of a limit of", "{:.0f} s".format(limit))
+    with columns[2]:
+        st.caption("Wall-clock time, not simulated time. This is the time "
+                   "the search actually spent, not the time since the page "
+                   "was opened.")
+
+    _messages(status)
+
+
+def _messages(status: Dict[str, Any]) -> None:
     messages = status.get("messages") or []
     if messages:
         with st.expander("What the search is doing", expanded=False):
@@ -69,6 +118,19 @@ def decision(payload: Optional[Dict[str, Any]]) -> None:
 
     st.caption("Stopped because {}.".format(
         payload.get("stopped_because") or "the search finished"))
+    # What this decision is, and is not, evidence of. Hybrid tests one
+    # workload at one set of limits; it is not a general finding about
+    # the controller, and the page says so next to the result rather
+    # than leaving the reader to assume otherwise.
+    st.caption(
+        "This decision covers **this traffic only** — workload `{}`, "
+        "{} validation seed(s), {} completed check(s). It is not a "
+        "general result about either controller, and it does not "
+        "promote anything."
+        .format(payload.get("workload_id", "")[:12] or "unknown",
+                len((payload.get("checks") or [{}])[0].get("seeds", []))
+                if payload.get("checks") else 0,
+                len(payload.get("checks") or [])))
 
     if not payload.get("tuning_complete", True):
         st.warning("Tuning did not finish inside the time limit. The plan "

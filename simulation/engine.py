@@ -705,14 +705,21 @@ def green_value(green_seconds: float, traffic_model: str = "indian_urban"
 # ===========================================================================
 # Saving a run so it can be looked at again
 # ===========================================================================
+# `directory=None` rather than `directory=RUN_DIR`: a default argument is
+# bound once, when the module is imported, so the old signature made
+# RUN_DIR impossible to redirect afterwards. That left the dashboard
+# tests reading whatever runs happened to be saved on the machine - they
+# passed here and would have failed on any checkout where someone had
+# actually used the dashboard, which is the worst way for a test to fail.
 def run_path(workload_id: str, controller: str, seed: int,
-             directory: str = RUN_DIR) -> str:
-    return os.path.join(directory, "{}_{}_{}.json".format(
+             directory: Optional[str] = None) -> str:
+    return os.path.join(directory or RUN_DIR, "{}_{}_{}.json".format(
         workload_id, controller, seed))
 
 
-def save_run(result: RunResult, directory: str = RUN_DIR,
+def save_run(result: RunResult, directory: Optional[str] = None,
              with_replay: bool = True) -> str:
+    directory = directory or RUN_DIR
     os.makedirs(directory, exist_ok=True)
     path = run_path(result.workload_id, result.controller, result.seed,
                     directory)
@@ -723,8 +730,8 @@ def save_run(result: RunResult, directory: str = RUN_DIR,
 
 
 def load_run(workload_id: str, controller: str, seed: int,
-             directory: str = RUN_DIR) -> Optional[RunResult]:
-    path = run_path(workload_id, controller, seed, directory)
+             directory: Optional[str] = None) -> Optional[RunResult]:
+    path = run_path(workload_id, controller, seed, directory or RUN_DIR)
     if not os.path.isfile(path):
         return None
     try:
@@ -734,8 +741,9 @@ def load_run(workload_id: str, controller: str, seed: int,
         return None
 
 
-def saved_runs(directory: str = RUN_DIR) -> List[Dict[str, Any]]:
+def saved_runs(directory: Optional[str] = None) -> List[Dict[str, Any]]:
     """A short description of every saved run, newest first."""
+    directory = directory or RUN_DIR
     if not os.path.isdir(directory):
         return []
     rows = []
