@@ -244,20 +244,30 @@ def test_the_method_page_keeps_training_and_reporting_apart(app):
 # ===========================================================================
 # A real run, through the real page
 # ===========================================================================
-def test_running_the_junction_produces_a_measured_result(app):
-    """The slow one: it really simulates, and the page really reports it."""
+@pytest.mark.parametrize("source", ["preset", "custom"])
+def test_running_the_junction_produces_a_measured_result(app, source):
+    """Exercise SUMO from the dashboard for both traffic sources."""
     from dashboard import jobs
+    from simulation.engine import model_status
 
-    app.session_state["duration_s"] = 180.0
-    app.session_state["preset"] = "offpeak"
-    app.session_state["controller"] = "fixed_time"
-    app.run()
+    if source == "preset":
+        app.session_state["duration_s"] = 180.0
+        app.session_state["preset"] = "offpeak"
+        app.session_state["controller"] = "fixed_time"
+        app.run()
+    else:
+        app.sidebar.radio(key="traffic_kind").set_value("custom").run()
+        assert "add traffic before running" in text_of(app)
+        assert "preview traffic" in text_of(app)
+        open_page(app, "Traffic")
+        for label in ("Generate example", "Preview traffic"):
+            next(b for b in app.button if b.label == label).click().run()
+            assert not app.exception
+        assert app.session_state["custom_workload"], text_of(app)
+        open_page(app, "Control room")
+        assert app.radio(key="controller").value == "dqn"
 
-    run_button = [b for b in app.button
-                  if str(b.label) == "Run the junction"]
-    assert run_button, "the Run button must be on the page"
-    run_button[0].click().run()
-
+    app.button(key="run_button").click().run()
     for _ in range(90):
         if not jobs.active_jobs():
             break
@@ -268,6 +278,9 @@ def test_running_the_junction_produces_a_measured_result(app):
 
     assert not app.exception
     body = text_of(app)
+    if source == "custom":
+        job = jobs.get_job(app.session_state["job_key"])
+        assert job.results["dqn"].matches_model(model_status())
     assert "delay per vehicle" in body
     assert "checks on this run" in body
     assert "audited clean" in body or "see checks" in body
@@ -486,9 +499,71 @@ def _choose_controller(app, name):
     return app
 
 
-def test_the_dqn_slot_stays_on_the_page_when_the_model_is_unavailable(app):
+@pytest.fixture
+def withdrawn_app(monkeypatch):
+    """Exercise a withdrawn score independently of the shipped model."""
+    import streamlit as st
+    from agents import phase_dqn_agent as models
+
+    original = models.registered_profile_model
+
+    def withdrawn(profile):
+        record = dict(original(profile))
+        record["measurement_invalidated"] = {
+            "on": "2026-12-01", "why": "Training and test traffic overlapped.",
+            "to_replace_it": "Run train_fleet and select_profile_model.",
+        }
+        record["measurement"] = dict(
+            record["measurement"], mean_total_delay=14.97,
+            baseline_total_delay=25.32, paired={"wins": 6, "workloads": 6})
+        return record
+
+    monkeypatch.setattr(models, "registered_profile_model", withdrawn)
+    st.cache_resource.clear()
+    try:
+        yield AppTest.from_file(DASHBOARD, default_timeout=300).run()
+    finally:
+        st.cache_resource.clear()
+
+
+def test_fresh_checkout_uses_the_holdout_winner(app):
+    from simulation.engine import model_status, selection_report
+
+    status = model_status()
+    assert status["usable"], status["reason"]
+    assert status["members"] == 3
+    report = selection_report()
+    assert report["holdout"] and not report["schedules_shared_between_splits"]
+    assert report["winner"]["paths"] == [
+        m["path"] for m in status["record"]["members"]]
+    assert app.radio(key="controller").value == "dqn"
+    open_page(app, "Compare")
+    assert "dqn" in app.multiselect(key="compare_pick").value
+    open_page(app, "The model")
+    assert not app.exception
+    body = text_of(app)
+    assert "withdrawn" not in body
+    for figure in ("19.87", "20.66", "3.82", "5 / 6"):
+        assert figure in body
+
+
+def test_old_results_do_not_follow_a_new_model():
+    from dashboard.views.common import current_result
+    from simulation.engine import RunResult, model_status
+
+    status = model_status()
+    run = RunResult("dqn", "AI", "demo", "Typical", 6101, "standard")
+    assert current_result(run, status) is None
+    run.detail["model"] = {"members": status["record"]["members"][:1]}
+    assert current_result(run, status) is None
+    run.detail["model"] = {"members": status["record"]["members"]}
+    assert current_result(run, status) is run
+
+
+def test_the_dqn_slot_stays_on_the_page_when_the_model_is_unavailable(withdrawn_app):
     """Answering "why is the DQN not running" by removing the question
     would not be an answer."""
+    app = withdrawn_app
     open_page(app, "Control room")
     radio = next(r for r in app.radio if r.label == "Controller")
     # The options are the labels the user reads, not the internal keys.
@@ -498,7 +573,8 @@ def test_the_dqn_slot_stays_on_the_page_when_the_model_is_unavailable(app):
     assert len(radio.options) == 4, "all four controllers stay on offer"
 
 
-def test_an_unavailable_dqn_gives_the_actual_reason(app):
+def test_an_unavailable_dqn_gives_the_actual_reason(withdrawn_app):
+    app = withdrawn_app
     open_page(app, "Control room")
     _choose_controller(app, "dqn")
     body = text_of(app)
@@ -506,7 +582,7 @@ def test_an_unavailable_dqn_gives_the_actual_reason(app):
     assert "hybrid" in body, "the page must say what decides instead"
 
 
-def test_pressing_run_with_an_unavailable_dqn_does_not_blank_the_page(app):
+def test_pressing_run_with_an_unavailable_dqn_does_not_blank_the_page(withdrawn_app):
     """The fault as reported: the DQN slot said it was unavailable and
     everything under it was empty.
 
@@ -514,6 +590,7 @@ def test_pressing_run_with_an_unavailable_dqn_does_not_blank_the_page(app):
     junction and the rest of the page were never drawn. The page has to
     say nothing ran, and still be a page.
     """
+    app = withdrawn_app
     open_page(app, "Control room")
     _choose_controller(app, "dqn")
     before = len(app.markdown)
@@ -542,10 +619,11 @@ def test_a_controller_that_has_not_run_says_so_rather_than_showing_nothing(app):
 
 
 # --- the withdrawn benchmark ----------------------------------------------
-def test_the_model_page_does_not_present_withdrawn_figures_as_results(app):
+def test_the_model_page_does_not_present_withdrawn_figures_as_results(withdrawn_app):
     """14.97 s, 25.32 s, -40.9 % and 6/6 were printed as live tiles with
     a correction above them. A correction above a result still reads as
     a result."""
+    app = withdrawn_app
     open_page(app, "The model")
     body = text_of(app)
     assert "withdrawn" in body
@@ -554,21 +632,24 @@ def test_the_model_page_does_not_present_withdrawn_figures_as_results(app):
             "{} is still presented as a current measurement".format(figure))
 
 
-def test_the_model_page_says_what_would_replace_the_withdrawn_figures(app):
+def test_the_model_page_says_what_would_replace_the_withdrawn_figures(withdrawn_app):
+    app = withdrawn_app
     open_page(app, "The model")
     code = "\n".join(str(getattr(c, "value", "")) for c in app.code)
     assert "train_fleet" in code and "select_profile_model" in code, (
         "the page must give the command that produces valid figures")
 
 
-def test_the_selection_report_is_marked_as_the_withdrawn_benchmark(app):
+def test_the_selection_report_is_marked_as_the_withdrawn_benchmark(withdrawn_app):
     """It ranked twenty runs on the same shared schedules."""
+    app = withdrawn_app
     open_page(app, "The model")
     assert "withdrawn benchmark" in text_of(app)
 
 
-def test_the_model_is_not_allowed_to_take_the_signal(app):
+def test_the_model_is_not_allowed_to_take_the_signal(withdrawn_app):
     """The statuses on the sidebar and the Model page are one fact."""
+    app = withdrawn_app
     open_page(app, "The model")
     assert "hybrid decides" in text_of(app)
 

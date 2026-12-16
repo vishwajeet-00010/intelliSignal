@@ -52,6 +52,14 @@ def _invalidate() -> None:
     state.put("custom_issues", [])
 
 
+def _replace_form(spec: CustomSpec) -> None:
+    # Existing widgets keep their values even when the form defaults change.
+    state.put("custom_form_revision", state.get("custom_form_revision") + 1)
+    _store(spec)
+    _invalidate()
+    st.rerun()
+
+
 def _number(label: str, key: str, value, *, minimum=0.0, maximum=None,
             step=1.0, integer: bool = True, help_text: str = ""):
     """A number box that can be left empty, because empty means something."""
@@ -119,13 +127,12 @@ def render_form() -> CustomSpec:
                           "one lane, 300-350 on another."):
             new = example_spec(base_scenario=base, seed=int(seed))
             new.duration_s = float(duration)
-            _store(new)
-            _invalidate()
-            st.rerun()
+            _replace_form(new)
 
     spec.base_scenario = base
     spec.duration_s = float(duration)
     spec.seed = int(seed)
+    revision = state.get("custom_form_revision")
 
     st.write("")
     for approach in APPROACHES:
@@ -141,7 +148,7 @@ def render_form() -> CustomSpec:
 
         for index in range(LANES_PER_APPROACH):
             lane = spec.lane(approach, index)
-            key = lane.key
+            key = "{}_{}".format(lane.key, revision)
             on = st.checkbox(lane_label(approach, index), value=lane.enabled,
                              key="use_{}".format(key))
             lane.enabled = bool(on)
@@ -225,10 +232,8 @@ def render_actions(spec: CustomSpec) -> None:
             _resolve_into_state(spec, bump=True)
     with buttons[2]:
         if st.button("Clear form", width="stretch"):
-            _store(CustomSpec.empty(base_scenario=spec.base_scenario,
-                                    seed=spec.seed))
-            _invalidate()
-            st.rerun()
+            _replace_form(CustomSpec.empty(base_scenario=spec.base_scenario,
+                                           seed=spec.seed))
 
     for issue in state.get("custom_issues") or []:
         if issue.get("severity") == "error":

@@ -1,0 +1,2434 @@
+[
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 10.24,
+    "sd_waiting": 0.966,
+    "mean_total_delay": 16.599,
+    "sd_total_delay": 1.841,
+    "mean_completed": 318.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 3.965,
+    "mean_green": 30.0,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 6,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 15.692,
+        "waiting": 10.24,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 15.279,
+        "waiting": 9.92,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 15.012,
+        "waiting": 8.86,
+        "completed": 306,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 15.356,
+        "waiting": 9.53,
+        "completed": 256,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 19.804,
+        "waiting": 11.75,
+        "completed": 526,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 18.454,
+        "waiting": 11.14,
+        "completed": 466,
+        "pending": 0
+      }
+    ],
+    "episode": 10
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 7.988,
+    "sd_waiting": 1.499,
+    "mean_total_delay": 14.149,
+    "sd_total_delay": 2.439,
+    "mean_completed": 316.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 3.238,
+    "mean_green": 18.92,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 4,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.629,
+        "waiting": 6.74,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 12.734,
+        "waiting": 7.17,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 14.669,
+        "waiting": 8.25,
+        "completed": 296,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.38,
+        "waiting": 6.04,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 16.875,
+        "waiting": 9.45,
+        "completed": 526,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 17.608,
+        "waiting": 10.28,
+        "completed": 462,
+        "pending": 0
+      }
+    ],
+    "episode": 20
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.562,
+    "sd_waiting": 0.803,
+    "mean_total_delay": 12.702,
+    "sd_total_delay": 1.785,
+    "mean_completed": 319.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.585,
+    "mean_green": 18.98,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.718,
+        "waiting": 6.16,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 9.931,
+        "waiting": 5.28,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.141,
+        "waiting": 6.11,
+        "completed": 300,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.521,
+        "waiting": 6.8,
+        "completed": 257,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.016,
+        "waiting": 7.53,
+        "completed": 534,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.886,
+        "waiting": 7.49,
+        "completed": 469,
+        "pending": 0
+      }
+    ],
+    "episode": 30
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.353,
+    "sd_waiting": 0.854,
+    "mean_total_delay": 12.563,
+    "sd_total_delay": 1.918,
+    "mean_completed": 319.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.523,
+    "mean_green": 18.5,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.357,
+        "waiting": 5.8,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 9.807,
+        "waiting": 5.12,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.586,
+        "waiting": 6.28,
+        "completed": 306,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.696,
+        "waiting": 6.09,
+        "completed": 256,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.57,
+        "waiting": 7.75,
+        "completed": 529,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.362,
+        "waiting": 7.08,
+        "completed": 467,
+        "pending": 0
+      }
+    ],
+    "episode": 40
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.838,
+    "sd_waiting": 0.998,
+    "mean_total_delay": 13.099,
+    "sd_total_delay": 1.925,
+    "mean_completed": 319.5,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.708,
+    "mean_green": 19.89,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.319,
+        "waiting": 6.15,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 11.518,
+        "waiting": 6.2,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.939,
+        "waiting": 6.47,
+        "completed": 302,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.944,
+        "waiting": 6.35,
+        "completed": 253,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 16.898,
+        "waiting": 9.01,
+        "completed": 531,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 13.977,
+        "waiting": 6.85,
+        "completed": 475,
+        "pending": 0
+      }
+    ],
+    "episode": 50
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.085,
+    "sd_waiting": 0.748,
+    "mean_total_delay": 12.195,
+    "sd_total_delay": 1.482,
+    "mean_completed": 321.0,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.392,
+    "mean_green": 17.94,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.523,
+        "waiting": 5.13,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.86,
+        "waiting": 5.72,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.269,
+        "waiting": 5.99,
+        "completed": 306,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.256,
+        "waiting": 5.7,
+        "completed": 257,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 13.798,
+        "waiting": 6.47,
+        "completed": 538,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.464,
+        "waiting": 7.5,
+        "completed": 469,
+        "pending": 0
+      }
+    ],
+    "episode": 60
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.458,
+    "sd_waiting": 0.635,
+    "mean_total_delay": 12.674,
+    "sd_total_delay": 1.355,
+    "mean_completed": 321.5,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.488,
+    "mean_green": 17.91,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 12.631,
+        "waiting": 6.78,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 11.127,
+        "waiting": 6.06,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.083,
+        "waiting": 5.8,
+        "completed": 307,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.322,
+        "waiting": 5.69,
+        "completed": 257,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.758,
+        "waiting": 7.2,
+        "completed": 538,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.121,
+        "waiting": 7.22,
+        "completed": 469,
+        "pending": 0
+      }
+    ],
+    "episode": 70
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.1,
+    "sd_waiting": 0.856,
+    "mean_total_delay": 12.199,
+    "sd_total_delay": 1.73,
+    "mean_completed": 321.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.422,
+    "mean_green": 17.87,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.895,
+        "waiting": 5.38,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.013,
+        "waiting": 5.16,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.13,
+        "waiting": 5.87,
+        "completed": 307,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.208,
+        "waiting": 5.65,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.748,
+        "waiting": 7.26,
+        "completed": 536,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.198,
+        "waiting": 7.28,
+        "completed": 469,
+        "pending": 0
+      }
+    ],
+    "episode": 80
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.63,
+    "sd_waiting": 0.74,
+    "mean_total_delay": 12.811,
+    "sd_total_delay": 1.662,
+    "mean_completed": 319.8,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.578,
+    "mean_green": 18.94,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.888,
+        "waiting": 6.74,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.266,
+        "waiting": 5.19,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.95,
+        "waiting": 6.57,
+        "completed": 305,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.172,
+        "waiting": 6.59,
+        "completed": 254,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.484,
+        "waiting": 7.64,
+        "completed": 536,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.106,
+        "waiting": 7.05,
+        "completed": 468,
+        "pending": 0
+      }
+    ],
+    "episode": 90
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.772,
+    "sd_waiting": 0.942,
+    "mean_total_delay": 12.986,
+    "sd_total_delay": 1.927,
+    "mean_completed": 320.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.655,
+    "mean_green": 19.24,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.888,
+        "waiting": 6.74,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.832,
+        "waiting": 5.64,
+        "completed": 190,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.611,
+        "waiting": 6.31,
+        "completed": 306,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.086,
+        "waiting": 6.52,
+        "completed": 254,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 16.866,
+        "waiting": 8.71,
+        "completed": 533,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 13.634,
+        "waiting": 6.71,
+        "completed": 474,
+        "pending": 0
+      }
+    ],
+    "episode": 100
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.648,
+    "sd_waiting": 0.488,
+    "mean_total_delay": 12.877,
+    "sd_total_delay": 1.354,
+    "mean_completed": 320.7,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.577,
+    "mean_green": 18.58,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 12.039,
+        "waiting": 6.32,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 11.456,
+        "waiting": 6.06,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.803,
+        "waiting": 6.64,
+        "completed": 306,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.745,
+        "waiting": 6.35,
+        "completed": 253,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.311,
+        "waiting": 7.52,
+        "completed": 534,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 13.907,
+        "waiting": 7.0,
+        "completed": 475,
+        "pending": 0
+      }
+    ],
+    "episode": 110
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.627,
+    "sd_waiting": 1.13,
+    "mean_total_delay": 12.873,
+    "sd_total_delay": 2.091,
+    "mean_completed": 318.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.655,
+    "mean_green": 18.43,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.651,
+        "waiting": 5.28,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 11.449,
+        "waiting": 6.0,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.138,
+        "waiting": 6.1,
+        "completed": 300,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.896,
+        "waiting": 6.36,
+        "completed": 254,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 16.859,
+        "waiting": 8.81,
+        "completed": 531,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.247,
+        "waiting": 7.21,
+        "completed": 469,
+        "pending": 0
+      }
+    ],
+    "episode": 120
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.085,
+    "sd_waiting": 0.907,
+    "mean_total_delay": 12.135,
+    "sd_total_delay": 1.853,
+    "mean_completed": 320.2,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.43,
+    "mean_green": 17.91,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.273,
+        "waiting": 5.09,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 9.944,
+        "waiting": 5.08,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 11.948,
+        "waiting": 5.9,
+        "completed": 302,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.512,
+        "waiting": 5.88,
+        "completed": 257,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.776,
+        "waiting": 7.26,
+        "completed": 535,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.359,
+        "waiting": 7.3,
+        "completed": 469,
+        "pending": 0
+      }
+    ],
+    "episode": 130
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.258,
+    "sd_waiting": 0.792,
+    "mean_total_delay": 12.324,
+    "sd_total_delay": 1.876,
+    "mean_completed": 321.2,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.477,
+    "mean_green": 17.37,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.321,
+        "waiting": 5.52,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 9.754,
+        "waiting": 5.0,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.818,
+        "waiting": 6.6,
+        "completed": 306,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.961,
+        "waiting": 6.31,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.184,
+        "waiting": 6.72,
+        "completed": 533,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.907,
+        "waiting": 7.4,
+        "completed": 472,
+        "pending": 0
+      }
+    ],
+    "episode": 140
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.188,
+    "sd_waiting": 0.74,
+    "mean_total_delay": 12.412,
+    "sd_total_delay": 1.582,
+    "mean_completed": 320.0,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.452,
+    "mean_green": 17.88,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.311,
+        "waiting": 5.03,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 11.273,
+        "waiting": 5.96,
+        "completed": 190,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.13,
+        "waiting": 5.96,
+        "completed": 303,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.748,
+        "waiting": 5.94,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.451,
+        "waiting": 6.98,
+        "completed": 534,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.561,
+        "waiting": 7.26,
+        "completed": 470,
+        "pending": 0
+      }
+    ],
+    "episode": 150
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.43,
+    "sd_waiting": 0.711,
+    "mean_total_delay": 12.501,
+    "sd_total_delay": 1.802,
+    "mean_completed": 320.8,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.537,
+    "mean_green": 18.26,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.65,
+        "waiting": 5.82,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.324,
+        "waiting": 5.46,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 13.081,
+        "waiting": 6.67,
+        "completed": 302,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.489,
+        "waiting": 6.05,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.626,
+        "waiting": 7.15,
+        "completed": 533,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.835,
+        "waiting": 7.43,
+        "completed": 474,
+        "pending": 0
+      }
+    ],
+    "episode": 160
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.582,
+    "sd_waiting": 0.794,
+    "mean_total_delay": 12.913,
+    "sd_total_delay": 1.648,
+    "mean_completed": 319.8,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.597,
+    "mean_green": 17.97,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.034,
+        "waiting": 5.43,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 11.63,
+        "waiting": 6.25,
+        "completed": 190,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.949,
+        "waiting": 6.56,
+        "completed": 302,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.715,
+        "waiting": 6.12,
+        "completed": 257,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.681,
+        "waiting": 7.25,
+        "completed": 533,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 15.472,
+        "waiting": 7.88,
+        "completed": 472,
+        "pending": 0
+      }
+    ],
+    "episode": 170
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.647,
+    "sd_waiting": 1.109,
+    "mean_total_delay": 12.927,
+    "sd_total_delay": 2.077,
+    "mean_completed": 320.2,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.688,
+    "mean_green": 17.34,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.239,
+        "waiting": 4.96,
+        "completed": 166,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.942,
+        "waiting": 5.8,
+        "completed": 192,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 13.341,
+        "waiting": 6.92,
+        "completed": 307,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.003,
+        "waiting": 6.29,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.893,
+        "waiting": 8.26,
+        "completed": 531,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 15.142,
+        "waiting": 7.65,
+        "completed": 467,
+        "pending": 0
+      }
+    ],
+    "episode": 180
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.312,
+    "sd_waiting": 0.635,
+    "mean_total_delay": 12.433,
+    "sd_total_delay": 1.536,
+    "mean_completed": 320.8,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.452,
+    "mean_green": 18.21,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.447,
+        "waiting": 6.11,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.054,
+        "waiting": 5.24,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 13.1,
+        "waiting": 6.74,
+        "completed": 303,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.672,
+        "waiting": 6.1,
+        "completed": 256,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 13.655,
+        "waiting": 6.37,
+        "completed": 538,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.67,
+        "waiting": 7.31,
+        "completed": 470,
+        "pending": 0
+      }
+    ],
+    "episode": 190
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.63,
+    "sd_waiting": 0.933,
+    "mean_total_delay": 13.002,
+    "sd_total_delay": 1.85,
+    "mean_completed": 321.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.64,
+    "mean_green": 17.43,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.9,
+        "waiting": 5.33,
+        "completed": 166,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.942,
+        "waiting": 5.8,
+        "completed": 192,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 13.46,
+        "waiting": 6.89,
+        "completed": 307,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.246,
+        "waiting": 6.51,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.985,
+        "waiting": 8.25,
+        "completed": 529,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.482,
+        "waiting": 7.0,
+        "completed": 476,
+        "pending": 0
+      }
+    ],
+    "episode": 200
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.405,
+    "sd_waiting": 1.116,
+    "mean_total_delay": 12.688,
+    "sd_total_delay": 2.215,
+    "mean_completed": 319.7,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.598,
+    "mean_green": 17.2,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 9.466,
+        "waiting": 4.66,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.766,
+        "waiting": 5.44,
+        "completed": 190,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.958,
+        "waiting": 6.53,
+        "completed": 304,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.124,
+        "waiting": 6.4,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.708,
+        "waiting": 7.95,
+        "completed": 530,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 15.105,
+        "waiting": 7.45,
+        "completed": 471,
+        "pending": 0
+      }
+    ],
+    "episode": 210
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.422,
+    "sd_waiting": 0.999,
+    "mean_total_delay": 12.698,
+    "sd_total_delay": 1.942,
+    "mean_completed": 318.7,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.562,
+    "mean_green": 17.11,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 9.637,
+        "waiting": 4.61,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.893,
+        "waiting": 5.75,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.958,
+        "waiting": 6.53,
+        "completed": 304,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.85,
+        "waiting": 6.73,
+        "completed": 253,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.902,
+        "waiting": 7.39,
+        "completed": 531,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.947,
+        "waiting": 7.52,
+        "completed": 468,
+        "pending": 0
+      }
+    ],
+    "episode": 220
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.458,
+    "sd_waiting": 0.839,
+    "mean_total_delay": 12.712,
+    "sd_total_delay": 1.837,
+    "mean_completed": 321.7,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.545,
+    "mean_green": 18.21,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 12.031,
+        "waiting": 6.31,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.13,
+        "waiting": 5.36,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.666,
+        "waiting": 6.2,
+        "completed": 306,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.38,
+        "waiting": 5.85,
+        "completed": 257,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.495,
+        "waiting": 7.11,
+        "completed": 536,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 15.568,
+        "waiting": 7.92,
+        "completed": 473,
+        "pending": 0
+      }
+    ],
+    "episode": 230
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.123,
+    "sd_waiting": 0.858,
+    "mean_total_delay": 12.404,
+    "sd_total_delay": 1.716,
+    "mean_completed": 319.8,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.415,
+    "mean_green": 16.62,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.053,
+        "waiting": 4.78,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.704,
+        "waiting": 5.58,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.958,
+        "waiting": 6.53,
+        "completed": 304,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.876,
+        "waiting": 5.85,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 13.884,
+        "waiting": 6.48,
+        "completed": 533,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.947,
+        "waiting": 7.52,
+        "completed": 468,
+        "pending": 0
+      }
+    ],
+    "episode": 240
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.382,
+    "sd_waiting": 0.951,
+    "mean_total_delay": 12.639,
+    "sd_total_delay": 1.911,
+    "mean_completed": 320.5,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.55,
+    "mean_green": 17.34,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.06,
+        "waiting": 4.81,
+        "completed": 164,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.893,
+        "waiting": 5.75,
+        "completed": 191,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 13.162,
+        "waiting": 6.67,
+        "completed": 307,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.727,
+        "waiting": 6.11,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.043,
+        "waiting": 7.43,
+        "completed": 535,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.947,
+        "waiting": 7.52,
+        "completed": 468,
+        "pending": 0
+      }
+    ],
+    "episode": 250
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.778,
+    "sd_waiting": 0.999,
+    "mean_total_delay": 13.131,
+    "sd_total_delay": 1.986,
+    "mean_completed": 319.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.72,
+    "mean_green": 17.51,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.749,
+        "waiting": 6.07,
+        "completed": 166,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.638,
+        "waiting": 5.58,
+        "completed": 190,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.858,
+        "waiting": 6.51,
+        "completed": 303,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.124,
+        "waiting": 6.4,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 16.47,
+        "waiting": 8.59,
+        "completed": 531,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.947,
+        "waiting": 7.52,
+        "completed": 468,
+        "pending": 0
+      }
+    ],
+    "episode": 260
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.503,
+    "sd_waiting": 0.854,
+    "mean_total_delay": 12.757,
+    "sd_total_delay": 1.75,
+    "mean_completed": 320.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.588,
+    "mean_green": 17.32,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.663,
+        "waiting": 5.16,
+        "completed": 166,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 11.0,
+        "waiting": 5.9,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.662,
+        "waiting": 6.46,
+        "completed": 306,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.124,
+        "waiting": 6.4,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.143,
+        "waiting": 7.58,
+        "completed": 531,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.947,
+        "waiting": 7.52,
+        "completed": 468,
+        "pending": 0
+      }
+    ],
+    "episode": 270
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.308,
+    "sd_waiting": 0.809,
+    "mean_total_delay": 12.406,
+    "sd_total_delay": 1.832,
+    "mean_completed": 320.7,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.485,
+    "mean_green": 18.35,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.473,
+        "waiting": 6.11,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.143,
+        "waiting": 5.41,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 11.733,
+        "waiting": 5.75,
+        "completed": 301,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.317,
+        "waiting": 5.8,
+        "completed": 256,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 14.555,
+        "waiting": 7.1,
+        "completed": 536,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 15.216,
+        "waiting": 7.68,
+        "completed": 473,
+        "pending": 0
+      }
+    ],
+    "episode": 280
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.54,
+    "sd_waiting": 1.05,
+    "mean_total_delay": 12.815,
+    "sd_total_delay": 1.983,
+    "mean_completed": 320.0,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.642,
+    "mean_green": 17.45,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.871,
+        "waiting": 5.33,
+        "completed": 166,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.638,
+        "waiting": 5.58,
+        "completed": 190,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.322,
+        "waiting": 6.05,
+        "completed": 307,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.159,
+        "waiting": 6.49,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.966,
+        "waiting": 8.29,
+        "completed": 530,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.931,
+        "waiting": 7.5,
+        "completed": 469,
+        "pending": 0
+      }
+    ],
+    "episode": 290
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.52,
+    "sd_waiting": 0.871,
+    "mean_total_delay": 12.809,
+    "sd_total_delay": 1.737,
+    "mean_completed": 320.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.593,
+    "mean_green": 17.32,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.643,
+        "waiting": 5.11,
+        "completed": 166,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 11.005,
+        "waiting": 5.86,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.662,
+        "waiting": 6.46,
+        "completed": 306,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.456,
+        "waiting": 6.59,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 15.143,
+        "waiting": 7.58,
+        "completed": 531,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.947,
+        "waiting": 7.52,
+        "completed": 468,
+        "pending": 0
+      }
+    ],
+    "episode": 300
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.212,
+    "sd_waiting": 0.529,
+    "mean_total_delay": 12.417,
+    "sd_total_delay": 1.332,
+    "mean_completed": 321.0,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.403,
+    "mean_green": 16.05,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 0,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 11.471,
+        "waiting": 6.19,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 10.894,
+        "waiting": 5.67,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.396,
+        "waiting": 6.26,
+        "completed": 307,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 11.377,
+        "waiting": 5.52,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 13.953,
+        "waiting": 6.52,
+        "completed": 534,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.413,
+        "waiting": 7.11,
+        "completed": 469,
+        "pending": 0
+      }
+    ],
+    "episode": 310
+  },
+  {
+    "controller": "candidate B",
+    "profile": "standard",
+    "seeds": [
+      7000,
+      7001,
+      7002,
+      7003,
+      7004,
+      7005
+    ],
+    "n": 6,
+    "mean_waiting": 6.643,
+    "sd_waiting": 1.07,
+    "mean_total_delay": 12.993,
+    "sd_total_delay": 2.055,
+    "mean_completed": 320.3,
+    "mean_waiting_to_enter": 0.0,
+    "mean_queue": 2.665,
+    "mean_green": 17.4,
+    "all_compliant": true,
+    "unchecked_runs": 0,
+    "red_breaches": 0,
+    "truncated_phases": 1,
+    "per_workload": [
+      {
+        "workload": "ramp_light",
+        "id": "334fe4ab",
+        "total_delay": 10.131,
+        "waiting": 4.89,
+        "completed": 165,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_light",
+        "id": "6c07c9fe",
+        "total_delay": 11.338,
+        "waiting": 6.1,
+        "completed": 193,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "5e66e5ff",
+        "total_delay": 12.974,
+        "waiting": 6.55,
+        "completed": 307,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_moderate",
+        "id": "0efd0a0d",
+        "total_delay": 12.439,
+        "waiting": 6.61,
+        "completed": 258,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "07bf952e",
+        "total_delay": 16.295,
+        "waiting": 8.38,
+        "completed": 529,
+        "pending": 0
+      },
+      {
+        "workload": "ramp_heavy",
+        "id": "bcb71d75",
+        "total_delay": 14.783,
+        "waiting": 7.33,
+        "completed": 470,
+        "pending": 0
+      }
+    ],
+    "episode": 320
+  }
+]

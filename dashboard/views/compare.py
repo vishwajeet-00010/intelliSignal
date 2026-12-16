@@ -185,7 +185,9 @@ def render(ctx: Dict[str, Any]) -> None:
             if saved is not None:
                 results[controller] = saved
 
-    ready = [results[key_] for key_ in chosen if key_ in results]
+    ready = [results[key_] for key_ in chosen
+             if common.current_result(results.get(key_), ctx["model_status"])
+             is not None]
     if len(ready) < 2:
         ui.note("Press **Run them all** to measure these controllers on this "
                 "traffic.", "info")

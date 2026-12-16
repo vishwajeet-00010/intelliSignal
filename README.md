@@ -6,7 +6,7 @@ Adaptive traffic signal control for a simulated Indian urban junction. IntelliSi
 
 ![IntelliSignal Control room showing a DQN run, traffic metrics, and a replay of the junction](presentation/dashboard_20261125/page_control_room.png)
 
-*Control room screenshot from a single Typical day run.*
+*Earlier Control room screenshot. See Results for the current scores.*
 
 ## Run the dashboard
 
@@ -16,7 +16,7 @@ From PowerShell on Windows, with Python 3.12 installed:
 git clone https://github.com/vishwajeet-00010/intelliSignal.git
 cd intelliSignal
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-win-py312.lock
 .\.venv\Scripts\python.exe -m streamlit run dashboard.py
 ```
 
@@ -33,11 +33,11 @@ python3 -m venv .venv
 
 </details>
 
-The Python requirements include SUMO. The repository also includes the trained model so you can run the dashboard without training one. For a pinned Windows environment, use [the Python 3.12 lock file](requirements-win-py312.lock) in place of `requirements.txt`.
+The Windows [package list](requirements-win-py312.lock) pins the versions used for the final comparison, including SUMO 1.28.0 and PyTorch 2.15.0. The three trained networks are included. On an existing checkout, stop Streamlit, run `git pull --ff-only`, repeat the install command in the same environment, then restart the dashboard.
 
-Choose a traffic pattern in the sidebar, then select a controller in **Control room** and click **Run the junction**. Open **Compare** to run several controllers side by side.
+**Check that two laptops agree.** Use the same Git commit (`git rev-parse HEAD`) and the Windows setup above. Open **Traffic → Ready-made → Typical day**. Set **Run length** to **15 min** and **Seed** to **6101**. In **Control room**, select **DQN (trained)** and click **Run the junction**. The reference run completed **442 of 466 trips**, with **16.21 s delay** and **8.40 s stopped waiting** per vehicle. This is a single demo. **The model** shows the separate final benchmark.
 
-**What you will see on a fresh checkout.** The DQN slot reads *DQN (trained) — unavailable*, and the sidebar says *Hybrid decides*. That is the current, correct state, not a broken install: the model loads and passes its fingerprint and timing checks, but the measurement that would justify putting it in charge was withdrawn on 1 December 2026 (see [Results](#results)), so nothing shows it beating a fixed plan on traffic it has not seen. Fixed-time, actuated and max-pressure all run normally, and **Compare → Hybrid** will tune a plan and test the model against it on whatever traffic you choose. The screenshot above predates the withdrawal.
+For **My own**, enter the same lane counts, turning choices, duration and seed on both machines. Click **Preview traffic** and check that the workload IDs match. A new random example or a time-limited Hybrid search can change the result.
 
 ## How it works
 
@@ -48,55 +48,31 @@ Choose a traffic pattern in the sidebar, then select a controller in **Control r
 
 ## Results
 
-> **Withdrawn on 1 December 2026.** The table that stood here is not a
-> result. The six "held-out" test patterns were the *same vehicle
-> schedules* as six training patterns, with a different SUMO seed and a
-> different name. The traffic generator stated every count, window and
-> turning split explicitly, spread arrivals evenly and assigned vehicle
-> classes by fixed shares, so the workload seed changed the identifier
-> and nothing else — and the identifier was what the splits were checked
-> by.
->
-> The figures were real measurements. What they measured was the
-> training traffic, so they say nothing about how the controller handles
-> demand it has not seen, and the comparison against a fixed plan tuned
-> on a copy of the same traffic says nothing either.
+On 16 December 2026, the new AI reduced average delay by **3.82%** against the best fixed timer chosen during validation. It won **5 of 6** unseen schedules. On the remaining schedule the timer was faster by 1.26 seconds per requested vehicle.
 
-The generator now draws the demand level, turning splits, arrival times
-and vehicle mix from the seed. `ResolvedWorkload.schedule_id` identifies
-the traffic rather than the run, so two splits that share a schedule are
-visible, and `tests/test_workload_splits.py` fails if any do.
-`split(name, holdout=True)` adds a stricter benchmark that reserves
-whole demand patterns for validation and test.
+| Controller | Mean delay per requested vehicle | Mean stopped wait | Trips completed out of 8,478 |
+| --- | ---: | ---: | ---: |
+| Trained DQN (three networks) | 19.87 s | 11.04 s | 7,989 |
+| Tuned fixed timer (17 s north–south, 15 s east–west) | 20.66 s | 11.60 s | 7,951 |
+| Actuated | 22.20 s | 13.55 s | 7,950 |
+| Max-pressure | 23.09 s | 14.24 s | 7,958 |
 
-Replacement figures have still not been measured, and the twenty
-checkpoints from 25 November cannot supply them: they were trained
-before the repair, so they have seen the test traffic. Selection now
-refuses them rather than reporting a number. A fresh fleet has to be
-trained first — about an hour for both steps:
+The AI completed 38 more trips than the timer. West had the longest wait with both controllers. Its average fell from 17.85 s to 15.46 s. South's wait rose from 10.14 s to 10.75 s. Every controller met the signal timing rules and left zero vehicles waiting to enter. Some trips were still underway when the simulations ended.
+
+Twenty networks trained for 320 episodes each on 24 schedules. Six separate validation schedules determined the checkpoints, the winner among 20 networks and four ensembles, and the best of 64 fixed plans. The winning AI averages the decisions of B_s44, B_s46 and B_s51. Six final schedules with previously unseen turning patterns were each run for 900 seconds with three simulator seeds. Each controller received the same arrivals for all 18 runs. Delay and waiting are averages across runs. Trip counts are totals. The extra fixed plan marked “with hindsight” in the detailed report was calculated for analysis only.
+
+See the [results by street and schedule](output/holdout_20261216/verified_results.json), [selection report](output/holdout_20261216/selection/selection.json) and [individual runs](output/holdout_20261216/selection/selection_rows.json). These results replace the [withdrawn benchmark](output/standard_20261125/FINDINGS.md), which reused training schedules. This experiment covers one simulated junction. See [traffic counts](docs/traffic_counts.md) for working with observed traffic.
+
+### Reproduce the comparison
+
+With the project environment activated, run these commands from the repository root. They use the included checkpoints and write to a separate directory.
 
 ```bash
-python training/train_fleet.py --out output/holdout_20261207/runs     --profile standard --episodes 320 --duration 900 --holdout
-
-python evaluation/select_profile_model.py --profile standard     --runs output/holdout_20261207/runs     --out output/holdout_20261207/selection --seeds 3 --holdout
+python -m pytest tests/test_workload_splits.py tests/test_harness.py::test_the_real_registry_has_a_standard_profile_model
+python evaluation/select_profile_model.py --profile standard --runs output/holdout_20261216/runs --out tmp/reproduction/selection --seeds 3 --duration 900 --holdout
 ```
 
-That comparison covers the selected model, the fixed plan tuned on
-validation, an actuated controller and max-pressure, on identical
-vehicle schedules, and reports delay per requested vehicle, mean wait,
-completed against requested and vehicles still waiting to enter —
-overall, by traffic pattern, and by approach.
-
-Until it has run, the dashboard hands the signal to Hybrid rather than
-claiming the trained model has earned it. What is verified so far, and
-what is not, is recorded in
-[output/holdout_20261207/REPRODUCE.md](output/holdout_20261207/REPRODUCE.md).
-The correction is recorded in full at the top of
-[output/standard_20261125/FINDINGS.md](output/standard_20261125/FINDINGS.md).
-
-This evaluation covers one simulated junction with generated traffic.
-Field validation is a next step; [docs/traffic_counts.md](docs/traffic_counts.md)
-describes how to run the junction on a real traffic count.
+To train from scratch, first run `python training/train_fleet.py --out tmp/reproduction/runs --profile standard --episodes 320 --duration 900 --holdout` and use `--runs tmp/reproduction/runs` in the comparison. Training can vary across hardware. Reserve fresh test traffic if you use these published scores to change the model.
 
 ## Documentation
 
@@ -104,6 +80,6 @@ describes how to run the junction on a real traffic count.
 | --- | --- |
 | Dashboard pages and metrics | [Dashboard guide](docs/dashboard.md) |
 | Lane settings and automatic plan selection | [Custom traffic and Hybrid](docs/custom_traffic_and_hybrid.md) |
-| Model selection, full results, and reproduction commands | [Evaluation report](output/standard_20261125/FINDINGS.md) |
+| Model selection, full results, and reproduction commands | [Final comparison](#results) |
 | Running the junction on a real traffic count | [Traffic counts](docs/traffic_counts.md) |
 | Earlier stages, reports, and experiments | [Project archive](docs/history/) |

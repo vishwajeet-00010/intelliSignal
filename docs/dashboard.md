@@ -128,8 +128,9 @@ every trained run re-scored on the validation traffic, every averaged
 ensemble tried, every fixed plan on the menu measured, and the test split
 read once at the end. That is read straight out of the selection report
 written by `evaluation/select_profile_model.py`, so the claim on screen and
-the evidence behind it are the same file. Last, the validation curve of the
-promoted run, if its history is on disk. An expander lists the older
+the evidence behind it are the same file. The current model combines three networks. Choose a network to see its
+validation curve. The test tab also shows waiting and completed trips by
+street for the AI and tuned timer. An expander lists the older
 Stage 1-3 checkpoints, kept so their published numbers reproduce and not
 offered as controllers because they were trained on a single generic car
 with no startup delay under different timing rules.

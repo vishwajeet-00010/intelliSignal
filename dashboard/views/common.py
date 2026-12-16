@@ -23,6 +23,14 @@ from rl.timing_profile import get_profile
 
 
 # ---------------------------------------------------------------------------
+def current_result(result, status):
+    """Skip old DQN runs, including runs saved without model fingerprints."""
+    if (result is not None and result.controller == "dqn"
+            and status.get("usable") and result.matches_model(status) is not True):
+        return None
+    return result
+
+
 def run_tiles(result, baseline=None) -> None:
     """The five numbers a run is judged on."""
     metrics = result.metrics

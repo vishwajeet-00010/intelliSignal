@@ -109,46 +109,23 @@ def _measurement() -> None:
 
 def _splits() -> None:
     st.markdown("### Training, choosing and reporting are kept apart")
-    ui.note(
-        "They were not, until 1 December 2026. The three sets used "
-        "different seeds and different names but the same twelve vehicle "
-        "schedules, because the generator stated every count and window "
-        "explicitly and spread arrivals evenly, so the seed changed the "
-        "identifier and nothing else. Every figure reported before that "
-        "date describes the training traffic. The generator now draws the "
-        "demand, the turning splits, the arrival times and the vehicle "
-        "mix from the seed, and a test fails if any two sets share a "
-        "vehicle schedule.", "warn", "A correction worth reading first")
-    st.write("")
     st.write(
-        "The model learns on one set of traffic patterns, the checkpoint "
-        "and the run to keep are chosen on a second - the **validation** "
-        "patterns - and the number that gets reported comes from a third, "
-        "the **test** patterns, which are read once after the choice has "
-        "been made. The traffic this dashboard demonstrates on is a fourth "
-        "set again, so a demonstration cannot accidentally be run on the "
-        "evidence.")
+        "The AI learned on 24 schedules. We used six validation schedules "
+        "to choose the AI and tune the fixed timer. We then froze both "
+        "choices. The final scores come from six test schedules, read once "
+        "for the final comparison. Each controller faced the same vehicle "
+        "arrivals and the same three simulation seeds on each schedule.")
     st.dataframe(pd.DataFrame([
-        {"Traffic": "Training (18 patterns)",
-         "Used for": "learning",
-         "Seen by the model": "yes, every episode"},
-        {"Traffic": "Validation (6 patterns)",
-         "Used for": "choosing which checkpoint and which run to keep",
-         "Seen by the model": "no"},
-        {"Traffic": "Test (6 patterns)",
-         "Used for": "the number that gets reported",
-         "Seen by the model": "no, and read once"},
-        {"Traffic": "Demonstration (5 presets)",
-         "Used for": "this dashboard",
-         "Seen by the model": "no, and separate from all three"},
+        {"Traffic": "Training (24 schedules)", "Used for": "Teaching the AI"},
+        {"Traffic": "Validation (6 schedules)", "Used for": "Choosing the AI and timer"},
+        {"Traffic": "Test (6 schedules)", "Used for": "Reporting the final scores"},
+        {"Traffic": "Demonstration (5 presets)", "Used for": "Trying the dashboard"},
     ]), hide_index=True, width="stretch")
     ui.footnote(
-        "Different seeds are no longer enough on their own, and never "
-        "were: what is checked now is that no two sets share a vehicle "
-        "schedule, by an identifier that ignores the seed. A stricter "
-        "benchmark, which reserves whole demand patterns rather than "
-        "different draws of the same ones, is available as "
-        "split(name, holdout=True) and needs a model trained under it.")
+        "The old benchmark reused training traffic and was withdrawn on "
+        "1 December 2026. The new benchmark checks the vehicle schedules "
+        "for overlap and reserves entire traffic patterns for testing.")
+
 
 
 def _limits() -> None:

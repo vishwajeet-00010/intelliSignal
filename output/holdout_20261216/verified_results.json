@@ -1,0 +1,506 @@
+{
+  "source_commit": "7d2deed6f6100f5be21a0a9bd3d065467e6e13bd",
+  "packages": {
+    "eclipse-sumo": "1.28.0",
+    "traci": "1.28.0",
+    "torch": "2.15.0"
+  },
+  "episodes": 6400,
+  "train_seeds": [
+    8000,
+    8001,
+    8002,
+    8003,
+    8004,
+    8005,
+    8006,
+    8007,
+    8008,
+    8009,
+    8010,
+    8011,
+    8012,
+    8013,
+    8014,
+    8015,
+    8016,
+    8017,
+    8018,
+    8019,
+    8020,
+    8021,
+    8022,
+    8023,
+    8024,
+    8025,
+    8026,
+    8027,
+    8028,
+    8029,
+    8030,
+    8031
+  ],
+  "checkpoint_validation_seeds": [
+    7000,
+    7001,
+    7002,
+    7003,
+    7004,
+    7005
+  ],
+  "selection_seeds": [
+    7000,
+    7001,
+    7002
+  ],
+  "test_seeds": [
+    6100,
+    6101,
+    6102
+  ],
+  "verified_distinct_schedules": 36,
+  "comparison_runs_checked": 2844,
+  "validation_winner": "ensemble Bx3",
+  "winning_members": [
+    "B_s44",
+    "B_s46",
+    "B_s51"
+  ],
+  "fixed_green_seconds": [
+    17.0,
+    15.0
+  ],
+  "test_traffic": [
+    {
+      "name": "turn_heavy_light",
+      "schedule": "387860e798972b92",
+      "vehicles": 250
+    },
+    {
+      "name": "turn_heavy_light",
+      "schedule": "bdaa9899524253e2",
+      "vehicles": 310
+    },
+    {
+      "name": "turn_heavy_moderate",
+      "schedule": "5367136b364c32c7",
+      "vehicles": 440
+    },
+    {
+      "name": "turn_heavy_moderate",
+      "schedule": "2bf031b0598ca77f",
+      "vehicles": 536
+    },
+    {
+      "name": "turn_heavy_heavy",
+      "schedule": "239db9608f46b603",
+      "vehicles": 610
+    },
+    {
+      "name": "turn_heavy_heavy",
+      "schedule": "7ca0eebeee71d73b",
+      "vehicles": 680
+    }
+  ],
+  "results": {
+    "selected model": {
+      "delay": 19.8711,
+      "waiting": 11.0389,
+      "by_approach": {
+        "east": {
+          "requested": 2106,
+          "entered": 2106,
+          "completed": 2014,
+          "waiting_to_enter": 0,
+          "delay": 21.833,
+          "waiting": 12.309,
+          "completion_rate": 0.9563
+        },
+        "north": {
+          "requested": 2196,
+          "entered": 2196,
+          "completed": 2042,
+          "waiting_to_enter": 0,
+          "delay": 21.601,
+          "waiting": 12.041,
+          "completion_rate": 0.9299
+        },
+        "south": {
+          "requested": 2148,
+          "entered": 2148,
+          "completed": 2016,
+          "waiting_to_enter": 0,
+          "delay": 19.527,
+          "waiting": 10.75,
+          "completion_rate": 0.9385
+        },
+        "west": {
+          "requested": 2028,
+          "entered": 2028,
+          "completed": 1917,
+          "waiting_to_enter": 0,
+          "delay": 26.383,
+          "waiting": 15.456,
+          "completion_rate": 0.9453
+        }
+      },
+      "per_workload_delay": [
+        11.9817,
+        12.8983,
+        14.6687,
+        18.3593,
+        29.0167,
+        32.302
+      ],
+      "per_workload_waiting": [
+        6.17,
+        6.6,
+        7.2567,
+        9.77,
+        17.0467,
+        19.39
+      ],
+      "against_best_fixed": {
+        "wins": 5,
+        "of": 6,
+        "mean_difference": -0.7895,
+        "best": -2.046,
+        "worst": 1.262,
+        "relative_change_percent": -3.82
+      },
+      "all_compliant": true,
+      "teleports": 0,
+      "crosscheck_ok": true,
+      "red_breaches": 0,
+      "approach_waiting_gap": 4.706,
+      "totals": {
+        "completed": 7989,
+        "requested": 8478,
+        "pending": 0
+      }
+    },
+    "best fixed plan": {
+      "delay": 20.6606,
+      "waiting": 11.5989,
+      "by_approach": {
+        "east": {
+          "requested": 2106,
+          "entered": 2106,
+          "completed": 2026,
+          "waiting_to_enter": 0,
+          "delay": 22.066,
+          "waiting": 12.642,
+          "completion_rate": 0.962
+        },
+        "north": {
+          "requested": 2196,
+          "entered": 2196,
+          "completed": 2004,
+          "waiting_to_enter": 0,
+          "delay": 22.267,
+          "waiting": 12.301,
+          "completion_rate": 0.9126
+        },
+        "south": {
+          "requested": 2148,
+          "entered": 2148,
+          "completed": 2004,
+          "waiting_to_enter": 0,
+          "delay": 18.864,
+          "waiting": 10.14,
+          "completion_rate": 0.933
+        },
+        "west": {
+          "requested": 2028,
+          "entered": 2028,
+          "completed": 1917,
+          "waiting_to_enter": 0,
+          "delay": 29.51,
+          "waiting": 17.852,
+          "completion_rate": 0.9453
+        }
+      },
+      "per_workload_delay": [
+        13.121,
+        14.123,
+        15.0103,
+        17.0973,
+        30.264,
+        34.348
+      ],
+      "per_workload_waiting": [
+        6.87,
+        7.5,
+        7.65,
+        8.91,
+        18.1233,
+        20.54
+      ],
+      "against_best_fixed": null,
+      "all_compliant": true,
+      "teleports": 0,
+      "crosscheck_ok": true,
+      "red_breaches": 0,
+      "approach_waiting_gap": 7.712,
+      "totals": {
+        "completed": 7951,
+        "requested": 8478,
+        "pending": 0
+      }
+    },
+    "actuated (gap 3 s)": {
+      "delay": 22.1986,
+      "waiting": 13.5461,
+      "by_approach": {
+        "east": {
+          "requested": 2106,
+          "entered": 2106,
+          "completed": 1996,
+          "waiting_to_enter": 0,
+          "delay": 21.306,
+          "waiting": 12.571,
+          "completion_rate": 0.9478
+        },
+        "north": {
+          "requested": 2196,
+          "entered": 2196,
+          "completed": 2034,
+          "waiting_to_enter": 0,
+          "delay": 24.836,
+          "waiting": 15.476,
+          "completion_rate": 0.9262
+        },
+        "south": {
+          "requested": 2148,
+          "entered": 2148,
+          "completed": 2013,
+          "waiting_to_enter": 0,
+          "delay": 25.144,
+          "waiting": 15.677,
+          "completion_rate": 0.9372
+        },
+        "west": {
+          "requested": 2028,
+          "entered": 2028,
+          "completed": 1907,
+          "waiting_to_enter": 0,
+          "delay": 25.691,
+          "waiting": 15.868,
+          "completion_rate": 0.9403
+        }
+      },
+      "per_workload_delay": [
+        14.6847,
+        17.7543,
+        17.7347,
+        21.0333,
+        27.0753,
+        34.9093
+      ],
+      "per_workload_waiting": [
+        8.54,
+        10.8967,
+        10.49,
+        12.3733,
+        16.5467,
+        22.43
+      ],
+      "against_best_fixed": {
+        "wins": 1,
+        "of": 6,
+        "mean_difference": 1.538,
+        "best": -3.1887,
+        "worst": 3.936,
+        "relative_change_percent": 7.44
+      },
+      "all_compliant": true,
+      "teleports": 0,
+      "crosscheck_ok": true,
+      "red_breaches": 0,
+      "approach_waiting_gap": 3.297,
+      "totals": {
+        "completed": 7950,
+        "requested": 8478,
+        "pending": 0
+      }
+    },
+    "max-pressure": {
+      "delay": 23.0851,
+      "waiting": 14.24,
+      "by_approach": {
+        "east": {
+          "requested": 2106,
+          "entered": 2106,
+          "completed": 1994,
+          "waiting_to_enter": 0,
+          "delay": 21.609,
+          "waiting": 12.823,
+          "completion_rate": 0.9468
+        },
+        "north": {
+          "requested": 2196,
+          "entered": 2196,
+          "completed": 2054,
+          "waiting_to_enter": 0,
+          "delay": 23.661,
+          "waiting": 14.551,
+          "completion_rate": 0.9353
+        },
+        "south": {
+          "requested": 2148,
+          "entered": 2148,
+          "completed": 2016,
+          "waiting_to_enter": 0,
+          "delay": 25.726,
+          "waiting": 16.089,
+          "completion_rate": 0.9385
+        },
+        "west": {
+          "requested": 2028,
+          "entered": 2028,
+          "completed": 1894,
+          "waiting_to_enter": 0,
+          "delay": 28.754,
+          "waiting": 18.155,
+          "completion_rate": 0.9339
+        }
+      },
+      "per_workload_delay": [
+        18.103,
+        17.1667,
+        18.994,
+        21.5893,
+        29.0923,
+        33.565
+      ],
+      "per_workload_waiting": [
+        11.35,
+        10.46,
+        11.5133,
+        12.9667,
+        18.1633,
+        20.9867
+      ],
+      "against_best_fixed": {
+        "wins": 2,
+        "of": 6,
+        "mean_difference": 2.4245,
+        "best": -1.1717,
+        "worst": 4.982,
+        "relative_change_percent": 11.73
+      },
+      "all_compliant": true,
+      "teleports": 0,
+      "crosscheck_ok": true,
+      "red_breaches": 0,
+      "approach_waiting_gap": 5.332,
+      "totals": {
+        "completed": 7958,
+        "requested": 8478,
+        "pending": 0
+      }
+    }
+  },
+  "checkpoints": {
+    "B_s44": {
+      "best_episode": 230,
+      "first_learning_episode": 9,
+      "sha256": "7cdb863ce1a696659a31555581a8e0f710edcbb2f98f3af08607c6914e4cc909"
+    },
+    "B_s46": {
+      "best_episode": 220,
+      "first_learning_episode": 8,
+      "sha256": "06c867111bb0a294dc4f0fe6cde1a9bf6a29321c51372ed8f896abf4e6497bc9"
+    },
+    "B_s51": {
+      "best_episode": 240,
+      "first_learning_episode": 8,
+      "sha256": "56cd5533f7ecbe8b2b5346060e46646a2bebf3e1fd73172b3418c3fb5e93374b"
+    },
+    "B_s48": {
+      "best_episode": 220,
+      "first_learning_episode": 8,
+      "sha256": "b291fda513fe12412b9e8209b27e0d0755ad81f4a58d994a9fd506971353190e"
+    },
+    "B_s43": {
+      "best_episode": 240,
+      "first_learning_episode": 8,
+      "sha256": "770c777c4c31a3619107643672ff8a2028367491ff1f1c28ec28b1f17471ca6b"
+    },
+    "B_s50": {
+      "best_episode": 300,
+      "first_learning_episode": 9,
+      "sha256": "379ff9cfbf5b49c99b086c58ba85e10c5101771454813c35498aeda8db488b55"
+    },
+    "B_s42": {
+      "best_episode": 130,
+      "first_learning_episode": 8,
+      "sha256": "5c144ab1ded5e3f8401c986929ae07987ace3284d0c8afcde46c005cc3628783"
+    },
+    "B_s49": {
+      "best_episode": 220,
+      "first_learning_episode": 8,
+      "sha256": "9116ee7ed29ce6419447a3224be4d86db32ac761ac173dbc59c23e15698323d0"
+    },
+    "A_s43": {
+      "best_episode": 170,
+      "first_learning_episode": 17,
+      "sha256": "a25f014400c01124e003b71ba615ac28156c598d507acae79042b4ef0b7d5e52"
+    },
+    "B_s47": {
+      "best_episode": 60,
+      "first_learning_episode": 8,
+      "sha256": "fe1dde770a43717f26650e20894919addc4e4869420d350d74031f6cd5e31529"
+    },
+    "A_s49": {
+      "best_episode": 150,
+      "first_learning_episode": 17,
+      "sha256": "89ce94b9c31d5de694a480cb7028a6c1c45168867e14ca4c0948f7bf4a7b5771"
+    },
+    "B_s45": {
+      "best_episode": 110,
+      "first_learning_episode": 8,
+      "sha256": "bd1aa1375895582dcbf4c9ad7cd3bbee29d13574618de29fda45313789bb0845"
+    },
+    "A_s46": {
+      "best_episode": 290,
+      "first_learning_episode": 17,
+      "sha256": "31a5a452d22e0217f0c99abeb8cadacedaa454cf3b3c8ebfbaac4c9de74a092f"
+    },
+    "A_s42": {
+      "best_episode": 60,
+      "first_learning_episode": 17,
+      "sha256": "a767174198bc103ef8b895e50c19a688b1f6adeb300cf622cea562f93389f645"
+    },
+    "A_s44": {
+      "best_episode": 190,
+      "first_learning_episode": 17,
+      "sha256": "5b024bd8500a091ce29f079a0fe3d5904021dedcb05b3a5ec7e420b4c43bbfa5"
+    },
+    "A_s45": {
+      "best_episode": 280,
+      "first_learning_episode": 17,
+      "sha256": "1777c298ae2a3722fd2c19c3f21a0fc02acb4ab8090365571a54b01651119a45"
+    },
+    "A_s50": {
+      "best_episode": 190,
+      "first_learning_episode": 17,
+      "sha256": "46bb6d5cc5f94045ad60ee88ecf6aaec052ac8b36d99ad5fef8ba85f74469fab"
+    },
+    "A_s47": {
+      "best_episode": 110,
+      "first_learning_episode": 17,
+      "sha256": "5bc8ebee1f1f4b360a6d384b915f4714c2e938363ce6c8e5a401d71139c44b88"
+    },
+    "A_s51": {
+      "best_episode": 270,
+      "first_learning_episode": 17,
+      "sha256": "5dcf32be4153e37e46c88a9ac0565c076c3e2b8c09c20d5a71f1960e66f4a3dd"
+    },
+    "A_s48": {
+      "best_episode": 310,
+      "first_learning_episode": 17,
+      "sha256": "fbd81049ba47ea56d68109b767525094177fba6aeca9bbf7142b4d4b4ce44226"
+    }
+  }
+}

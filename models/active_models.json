@@ -157,7 +157,7 @@
   },
   "profile_models": {
     "standard": {
-      "label": "Profile DQN, lock-and-extend (standard 15-30 s, Indian fleet)",
+      "label": "DQN ensemble (3 networks, 15-30 s)",
       "profile": {
         "name": "standard",
         "min_green": 15.0,
@@ -188,8 +188,8 @@
         30.0
       ],
       "how_it_works": "Lock-and-extend: every green runs for at least 15 s, then the network decides every 3 s whether to extend it or end it, up to 30 s.",
-      "path": "output/standard_20261125/runs/B_s45/models/best.pt",
-      "sha256": "1269261EF0E960AF9DABDA2E423A70081148E917BDA0C908E33C94687EF61D5B",
+      "path": "output/holdout_20261216/runs/B_s44/models/best.pt",
+      "sha256": "7CDB863CE1A696659A31555581A8E0F710EDCBB2F98F3AF08607C6914E4CC909",
       "durations": [
         15.0,
         16.0,
@@ -216,35 +216,41 @@
         "split": "test",
         "profile": "standard",
         "seeds_per_workload": 3,
-        "mean_total_delay": 14.9731,
-        "sd_total_delay": 6.2421,
-        "mean_waiting": 7.9606,
-        "mean_completed": 462.89,
+        "mean_total_delay": 19.8711,
+        "sd_total_delay": 7.9413,
+        "mean_waiting": 11.0389,
+        "mean_completed": 443.83,
         "mean_waiting_to_enter": 0.0,
         "all_compliant": true,
-        "baseline_controller": "best fixed plan ns 30 / ew 15",
-        "baseline_total_delay": 25.3164,
-        "baseline_completed": 450.11,
+        "baseline_controller": "best fixed plan ns 17 / ew 15",
+        "baseline_total_delay": 20.6606,
+        "baseline_completed": 441.72,
         "paired": {
           "workloads": 6,
-          "wins": 6,
-          "worst_delta": -1.74,
-          "mean_delta": -10.3434
+          "wins": 5,
+          "worst_delta": 1.262,
+          "mean_delta": -0.7895
         }
       },
-      "promoted_on": "2026-11-25",
-      "selection_report": "output/standard_20261125/selection/selection.json",
+      "promoted_on": "2026-12-16",
+      "members": [
+        {
+          "path": "output/holdout_20261216/runs/B_s44/models/best.pt",
+          "sha256": "7CDB863CE1A696659A31555581A8E0F710EDCBB2F98F3AF08607C6914E4CC909"
+        },
+        {
+          "path": "output/holdout_20261216/runs/B_s46/models/best.pt",
+          "sha256": "06C867111BB0A294DC4F0FE6CDE1A9BF6A29321C51372ED8F896ABF4E6497BC9"
+        },
+        {
+          "path": "output/holdout_20261216/runs/B_s51/models/best.pt",
+          "sha256": "56CD5533F7ECBE8B2B5346060E46646A2BEBF3E1FD73172B3418C3FB5E93374B"
+        }
+      ],
+      "selection_report": "output/holdout_20261216/selection/selection.json",
       "selected_from": 20,
-      "selection_winner": "B_s45",
-      "note": "Chosen from twenty independently trained runs and four averaged ensembles, each re-scored on the validation traffic at three SUMO seeds. The baseline is the best of all sixty-four fixed plans the timing rules allow, measured the same way. Reported once on the test traffic. The averaged ensembles did not beat the best single run.",
-      "measurement_invalidated": {
-        "on": "2026-12-01",
-        "why": "The validation and test splits it was measured on shared their vehicle schedules with the training split. training/workload_library.py stated every count, window and turning split explicitly, spread departures evenly and assigned vehicle classes by largest remainder, so the workload seed changed the identifier and nothing else. All twelve validation and test workloads were training schedules with a different SUMO seed.",
-        "what_it_means": "The model was trained correctly and the run that produced it is unaffected. What is not supported is the claim about how it handles traffic it has not seen: the reported figures describe the training traffic.",
-        "fixed_by": "The generator now draws the demand level, turning splits, arrival times and vehicle mix from the seed, and ResolvedWorkload.schedule_id makes a shared schedule visible. tests/test_workload_splits.py pins both.",
-        "to_replace_it": "Two steps, in this order, about an hour in all. The 25 November checkpoints cannot be re-used - they were trained before the generator was repaired, so they have seen the test traffic, and selection now refuses them. 1) python training/train_fleet.py --out output/holdout_20261207/runs --profile standard --episodes 320 --duration 900 --holdout  2) python evaluation/select_profile_model.py --profile standard --runs output/holdout_20261207/runs --out output/holdout_20261207/selection --seeds 3 --holdout",
-        "selection_report_also_invalid": "output/standard_20261125/selection/selection.json was produced on the same shared schedules, so the validation ranking, the fixed-plan grid and the test table in it describe the training traffic too. It is kept as a record of what was run, not as evidence about unseen traffic."
-      }
+      "selection_winner": "ensemble Bx3",
+      "note": "Three independently trained networks (B_s44, B_s46 and B_s51) share each decision. Validation selected this combination from 20 individual models and four ensembles. The final test used six new traffic schedules with unusual turning patterns."
     }
   }
 }

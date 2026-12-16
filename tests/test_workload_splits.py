@@ -234,10 +234,10 @@ def test_the_demo_presets_are_five_different_patterns():
 
 
 def test_the_method_page_table_matches_the_real_split_sizes():
-    """The page states 18, 6, 6 and 5. If the library stops agreeing,
+    """The page states 24, 6, 6 and 5. If the library stops agreeing,
     the page becomes wrong and only a reader would catch it."""
-    assert len(split("train")) == 18
-    assert len(split("validation")) == 6
-    assert len(split("test")) == 6
+    assert len(split("train", holdout=True)) == 24
+    assert len(split("validation", holdout=True)) == 6
+    assert len(split("test", holdout=True)) == 6
     assert len(_preset_workloads()) == 5
 

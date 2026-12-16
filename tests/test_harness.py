@@ -285,7 +285,21 @@ def test_the_real_registry_has_a_standard_profile_model():
         "numbers it is reported with")
     measurement = record["measurement"]
     assert measurement["mean_total_delay"] < measurement["baseline_total_delay"]
-    assert measurement["paired"]["wins"] == measurement["paired"]["workloads"]
+    # Check the actual paired outcomes, including a schedule the timer won.
+    with open(os.path.join(root, record["selection_report"]),
+              encoding="utf-8") as handle:
+        report = json.load(handle)
+    assert report["holdout"] and not report["schedules_shared_between_splits"]
+    scores = {row["controller"]: row for row in report["test"]}
+    model = scores["selected model"]
+    timer = scores["best fixed plan"]
+    assert model["delay"] == measurement["mean_total_delay"]
+    assert timer["delay"] == measurement["baseline_total_delay"]
+    deltas = [a - b for a, b in zip(model["per_workload_delay"],
+                                     timer["per_workload_delay"], strict=True)]
+    assert measurement["paired"]["workloads"] == len(deltas) == 6
+    assert measurement["paired"]["wins"] == sum(d < 0 for d in deltas) == 5
+    assert measurement["paired"]["worst_delta"] == pytest.approx(max(deltas), abs=0.001)
     assert min(record["durations"]) >= 15.0, (
         "the promoted model must not be able to ask for a green shorter "
         "than the profile's 15 s minimum")

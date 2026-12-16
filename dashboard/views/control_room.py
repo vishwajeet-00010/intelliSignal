@@ -90,8 +90,14 @@ def render(ctx: Dict[str, Any]) -> None:
 
     st.markdown("## Control room")
     if workload is None:
-        ui.note("Choose a traffic pattern in the sidebar, or build your own "
-                "on the Traffic page, and the junction will run.", "warn")
+        if state.get("traffic_kind") == "custom":
+            ui.note("On the **Traffic** page, enter your traffic or click "
+                    "**Generate example**, then click **Preview traffic**. "
+                    "Return here and click **Run the junction**.",
+                    "info", "Add traffic before running")
+        else:
+            ui.note("Choose a ready-made pattern or add a traffic count "
+                    "on the Traffic page.", "info", "Waiting for traffic")
         junction.still(height=430, label="Waiting for traffic")
         return
 
@@ -158,11 +164,13 @@ def render(ctx: Dict[str, Any]) -> None:
         st.caption("The traffic and the controller above are unchanged. "
                    "Press **Run the junction** to try again.")
     elif job is not None and controller in job.results:
-        result = job.results[controller]
-        st.success("Finished. The numbers below are from this run.")
+        result = common.current_result(job.results[controller], status)
+        if result is not None:
+            st.success("Finished. The numbers below are from this run.")
     else:
         result = load_run(workload.workload_id, controller,
                           int(state.get("seed")))
+        result = common.current_result(result, status)
         if result is not None and blocked:
             # Measuring a controller and putting it in charge are two
             # different things, and the page was saying one while showing

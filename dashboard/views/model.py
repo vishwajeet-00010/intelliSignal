@@ -137,14 +137,14 @@ def _measurement(record: Dict[str, Any]) -> None:
         {"label": "Tuned fixed plan",
          "value": measurement.get("baseline_total_delay"), "unit": "s",
          "note_text": "the baseline it had to beat"},
-        {"label": "Improvement",
-         "value": (100.0 * (measurement["mean_total_delay"]
-                            - measurement["baseline_total_delay"])
+        {"label": "Delay reduction",
+         "value": (100.0 * (measurement["baseline_total_delay"]
+                            - measurement["mean_total_delay"])
                    / measurement["baseline_total_delay"])
          if measurement.get("baseline_total_delay") else None,
-         "unit": "%", "digits": 1, "tone": "good",
+         "unit": "%", "digits": 2, "tone": "good",
          "note_text": "lower delay is better"},
-        {"label": "Patterns won",
+        {"label": "Schedules won",
          "value": "{} / {}".format(paired.get("wins", "--"),
                                    paired.get("workloads", "--")),
          "note_text": "worst case {:+.2f} s".format(
@@ -251,17 +251,37 @@ def _selection(report: Dict[str, Any],
                     else "{} / {}".format(row["against_best_fixed"]["wins"],
                                           row["against_best_fixed"]["of"])),
                 "Waiting (s)": round(row["waiting"], 2),
-                "Completed": row["completed"],
-                "Turned away": row["pending"],
+                "Completed per run": row["completed"],
+                "Waiting to enter per run": row["pending"],
             } for row in test]), hide_index=True, width="stretch")
             ui.footnote(
                 "Test traffic, {} seeds per pattern, measured once after the "
                 "choice was made.".format(report.get("seeds_per_workload", 1)))
+            streets = [{
+                "Street": street.title(),
+                "Controller": row["controller"],
+                "Mean wait (s)": round(data["waiting"], 2),
+                "Completed": data["completed"],
+                "Requested": data["requested"],
+            } for row in test
+                if row["controller"] in ("selected model", "best fixed plan")
+                for street, data in (row.get("by_approach") or {}).items()]
+            if streets:
+                st.markdown("**AI and tuned fixed plan by street**")
+                st.dataframe(pd.DataFrame(streets).sort_values("Street"),
+                             hide_index=True, width="stretch")
+                st.caption("Trip counts include all test runs.")
 
 
 def _training(record: Dict[str, Any]) -> None:
     """The validation curve of the promoted run, if its history is on disk."""
     path = record.get("path", "")
+    members = record.get("members") or []
+    if len(members) > 1:
+        path = st.selectbox(
+            "Training history for network", [m["path"] for m in members],
+            format_func=lambda p: os.path.basename(os.path.dirname(
+                os.path.dirname(p))))
     if not path:
         return
     history_path = os.path.join(
@@ -280,9 +300,8 @@ def _training(record: Dict[str, Any]) -> None:
     st.markdown("### While it was learning")
     st.altair_chart(chart, width="stretch")
     ui.footnote(
-        "Validation delay after every twentieth episode. The diamond is the "
-        "checkpoint that was kept — chosen on this curve, never on the test "
-        "traffic.")
+        "Each point shows delay on the validation traffic. The diamond "
+        "marks the checkpoint selected before final testing.")
 
 
 # ---------------------------------------------------------------------------

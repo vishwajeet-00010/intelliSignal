@@ -35,6 +35,7 @@ DEFAULTS: Dict[str, Any] = {
     "custom_workload": None,           # the resolved workload, as a dict
     "custom_spec": None,               # the form's own state, as a dict
     "custom_issues": [],               # what the resolver said about it
+    "custom_form_revision": 0,         # fresh widget keys on generate/clear
     "custom_regen_token": 0,           # bumped to redraw the generated values
     "counted_csv": "",                 # a traffic count, as uploaded
     "counted_seed": 1,                 # which reading of those counts

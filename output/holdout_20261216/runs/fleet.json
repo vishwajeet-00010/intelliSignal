@@ -1,0 +1,209 @@
+{
+  "out_dir": "output/holdout_20261216/runs",
+  "candidates": [
+    "A",
+    "B"
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+  ],
+  "options": {
+    "profile": "standard",
+    "episodes": 320,
+    "duration": 900,
+    "holdout": true
+  },
+  "runs": [
+    {
+      "name": "A_s42",
+      "candidate": "A",
+      "seed": 42,
+      "out": "output/holdout_20261216/runs\\A_s42",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 42 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s42 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "A_s43",
+      "candidate": "A",
+      "seed": 43,
+      "out": "output/holdout_20261216/runs\\A_s43",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 43 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s43 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "A_s44",
+      "candidate": "A",
+      "seed": 44,
+      "out": "output/holdout_20261216/runs\\A_s44",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 44 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s44 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "A_s45",
+      "candidate": "A",
+      "seed": 45,
+      "out": "output/holdout_20261216/runs\\A_s45",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 45 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s45 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "A_s46",
+      "candidate": "A",
+      "seed": 46,
+      "out": "output/holdout_20261216/runs\\A_s46",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 46 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s46 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "A_s47",
+      "candidate": "A",
+      "seed": 47,
+      "out": "output/holdout_20261216/runs\\A_s47",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 47 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s47 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "A_s48",
+      "candidate": "A",
+      "seed": 48,
+      "out": "output/holdout_20261216/runs\\A_s48",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 48 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s48 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "A_s49",
+      "candidate": "A",
+      "seed": 49,
+      "out": "output/holdout_20261216/runs\\A_s49",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 49 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s49 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "A_s50",
+      "candidate": "A",
+      "seed": 50,
+      "out": "output/holdout_20261216/runs\\A_s50",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 50 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s50 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "A_s51",
+      "candidate": "A",
+      "seed": 51,
+      "out": "output/holdout_20261216/runs\\A_s51",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate A --seed 51 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\A_s51 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s42",
+      "candidate": "B",
+      "seed": 42,
+      "out": "output/holdout_20261216/runs\\B_s42",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 42 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s42 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s43",
+      "candidate": "B",
+      "seed": 43,
+      "out": "output/holdout_20261216/runs\\B_s43",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 43 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s43 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s44",
+      "candidate": "B",
+      "seed": 44,
+      "out": "output/holdout_20261216/runs\\B_s44",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 44 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s44 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s45",
+      "candidate": "B",
+      "seed": 45,
+      "out": "output/holdout_20261216/runs\\B_s45",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 45 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s45 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s46",
+      "candidate": "B",
+      "seed": 46,
+      "out": "output/holdout_20261216/runs\\B_s46",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 46 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s46 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s47",
+      "candidate": "B",
+      "seed": 47,
+      "out": "output/holdout_20261216/runs\\B_s47",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 47 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s47 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s48",
+      "candidate": "B",
+      "seed": 48,
+      "out": "output/holdout_20261216/runs\\B_s48",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 48 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s48 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s49",
+      "candidate": "B",
+      "seed": 49,
+      "out": "output/holdout_20261216/runs\\B_s49",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 49 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s49 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s50",
+      "candidate": "B",
+      "seed": 50,
+      "out": "output/holdout_20261216/runs\\B_s50",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 50 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s50 --holdout",
+      "returncode": 0,
+      "skipped": false
+    },
+    {
+      "name": "B_s51",
+      "candidate": "B",
+      "seed": 51,
+      "out": "output/holdout_20261216/runs\\B_s51",
+      "command": "python training\\train_profile_dqn.py --profile standard --candidate B --seed 51 --episodes 320 --duration 900 --threads 1 --quiet --out output/holdout_20261216/runs\\B_s51 --holdout",
+      "returncode": 0,
+      "skipped": false
+    }
+  ],
+  "failures": [],
+  "wall_clock_s": 2878.2
+}
