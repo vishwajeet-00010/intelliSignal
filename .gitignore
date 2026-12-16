@@ -26,6 +26,8 @@ sumo/routes/*.rou.xml
 sumo/additional/*_tls.add.xml
 sumo/config/*.sumocfg
 results/data/*.csv
+results/evaluation/*_seed*_results.csv
+models/dqn_*_seed*/
 results/custom_runs/
 results/custom_workloads/
 results/hybrid/

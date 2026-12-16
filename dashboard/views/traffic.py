@@ -80,7 +80,6 @@ def _fleet_panel() -> None:
                     "this junction, not the most responsive one.")
 
 
-
 def _counted_panel():
     """Traffic read from a count of the junction itself."""
     import pandas as pd

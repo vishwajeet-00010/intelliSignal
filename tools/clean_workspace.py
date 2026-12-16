@@ -75,6 +75,7 @@ PROTECTED_GLOBS = (
 def tracked_files() -> Set[str]:
     out = subprocess.run(["git", "ls-files"], cwd=PROJECT_ROOT,
                          capture_output=True, text=True, check=False)
+    out.check_returncode()
     return {line.strip().replace("\\", "/") for line in out.stdout.splitlines()
             if line.strip()}
 
@@ -126,12 +127,20 @@ def is_protected(relative: str) -> bool:
                for pattern in PROTECTED_GLOBS)
 
 
+def project_folders(root: str):
+    """Stay out of installed packages, backups and temporary checkouts."""
+    for folder, dirs, names in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in {
+            ".git", "venv", "env", ".uv-cache", "local-backups", "tmp"
+        } and not d.startswith(".venv")]
+        yield folder, names
+
+
 def walk_files(root: str) -> Iterable[str]:
     base = os.path.join(PROJECT_ROOT, root)
     if not os.path.isdir(base):
         return
-    for folder, dirs, names in os.walk(base):
-        dirs[:] = [d for d in dirs if d not in (".git", ".venv-stage3")]
+    for folder, names in project_folders(base):
         for name in names:
             full = os.path.join(folder, name)
             yield os.path.relpath(full, PROJECT_ROOT).replace("\\", "/")
@@ -179,9 +188,8 @@ def collect(skip: Set[str], keep_newer_than: float) -> Dict[str, List[str]]:
 
     # compiled Python
     def caches():
-        for folder, dirs, names in os.walk(PROJECT_ROOT):
-            dirs[:] = [d for d in dirs if d != ".venv-stage3"]
-            if os.path.basename(folder) in ("__pycache__", ".pytest_cache"):
+        for folder, names in project_folders(PROJECT_ROOT):
+            if os.path.basename(folder) == "__pycache__" or ".pytest_cache" in folder.split(os.sep):
                 for name in names:
                     yield os.path.relpath(
                         os.path.join(folder, name),

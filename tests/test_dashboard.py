@@ -615,4 +615,3 @@ def test_the_model_is_not_allowed_to_take_the_signal(withdrawn_app):
     app = withdrawn_app
     open_page(app, "The model")
     assert "hybrid decides" in text_of(app)
-

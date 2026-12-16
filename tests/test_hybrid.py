@@ -603,4 +603,3 @@ def test_the_clock_stops_even_when_the_search_fails(staged, monkeypatch):
     first = job.status()["elapsed_s"]
     time.sleep(1.1)
     assert job.status()["elapsed_s"] == first
-
