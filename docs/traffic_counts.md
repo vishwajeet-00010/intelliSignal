@@ -1,6 +1,6 @@
 # Import traffic counts
 
-Open **Traffic → Counted** and upload a CSV. Each row describes one approach, movement and time interval.
+Open **Traffic**, choose **Custom traffic → Upload CSV** in the sidebar and select your file. Each row describes one approach, movement and time interval.
 
 ```csv
 start,end,approach,movement,vehicle,count
@@ -17,9 +17,11 @@ start,end,approach,movement,vehicle,count
 | `movement` | right, straight or left. The parser also accepts thru and through. |
 | `count` | A whole number of vehicles, including zero |
 | `vehicle` (optional) | motorcycle, car, auto or bus. Omit to use the fleet proportions. |
-| `lane` (optional) | 0 or 1. If omitted, the movement determines the lane. |
+| `lane` (optional) | 0 or 1. Right turns use lane 0 and left turns use lane 1. |
 
-Review the totals and lane corrections in the preview. The count stays fixed while the **Reading** number changes arrival times within each interval. Use the same reading to compare controllers. Try several readings to see how much the arrival order matters.
+For straight traffic, enter the lane when you know it. Otherwise the simulator estimates an even split for that row. For example, 100 cars become 50 per lane. For 101 cars, the reading determines which lane gets the extra car.
+
+Open **Vehicles per lane in the simulation** to check the lane totals and turns. The count stays fixed while the **Reading** number changes arrival times within each interval. Use the same reading to compare controllers. Try several readings to see how much the arrival order matters.
 
 To run three readings in Python, save the CSV as `counts.csv` in the project root.
 

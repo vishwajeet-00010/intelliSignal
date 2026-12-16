@@ -75,6 +75,37 @@ def test_a_bad_file_says_what_is_wrong(text, fragment):
     assert fragment in str(error.value).lower()
 
 
+@pytest.mark.parametrize("count,lane", [("2.5", "1"), ("inf", "0"), ("5", "0.8")])
+def test_counts_and_lane_numbers_cannot_be_silently_rounded(count, lane):
+    with pytest.raises(CountFileError, match="Row 2"):
+        read_counts("start,end,approach,movement,count,lane\n"
+                    f"0,300,north,straight,{count},{lane}\n")
+
+
+@pytest.mark.parametrize("count", [100, 101])
+def test_unmeasured_straight_lanes_share_each_row(count):
+    summary = read_counts("start,end,approach,movement,count\n"
+                          f"0,300,north,straight,{count}\n")
+    for seed in (1, 2):
+        workload = to_workload(summary, seed=seed)
+        totals = [sum(v.lane == i for v in workload.vehicles) for i in (0, 1)]
+        assert sorted(totals) == [count // 2, count - count // 2]
+        for lane in workload.active_lanes:
+            assert lane.count == lane.turns["straight"] == totals[lane.lane]
+            assert lane.provenance["count"] == "auto"
+
+
+def test_measured_lanes_and_turns_keep_their_counts():
+    summary = read_counts("start,end,approach,movement,count,lane\n"
+                          "0,300,north,straight,90,0\n"
+                          "0,300,north,straight,10,1\n"
+                          "0,300,north,left,5,\n"
+                          "0,300,north,right,3,\n")
+    workload = to_workload(summary)
+    assert {lane.lane: lane.turns for lane in workload.active_lanes} == {
+        0: {"straight": 90, "right": 3}, 1: {"straight": 10, "left": 5}}
+
+
 def test_a_turn_on_a_lane_that_cannot_serve_it_is_moved_and_reported():
     summary = read_counts(
         "start,end,approach,movement,count,lane\n"

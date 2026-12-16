@@ -175,6 +175,60 @@ def test_custom_traffic_asks_for_input_before_offering_a_run(app):
     assert "nothing runs until the traffic exists" in body
 
 
+def test_custom_methods_keep_their_inputs_and_clear_old_results(app):
+    assert app.sidebar.radio(key="traffic_kind").options == [
+        "Ready-made", "Custom traffic"]
+    app.sidebar.selectbox(key="preset").set_value("peak").run()
+    app.sidebar.radio(key="traffic_kind").set_value("custom").run()
+    assert app.sidebar.radio(key="custom_method").options == [
+        "Enter manually", "Upload CSV"]
+    assert "generate example" in text_of(app)
+    app.session_state["job_key"] = "previous"
+    app.session_state["compare_job_key"] = "previous"
+    app.sidebar.radio(key="custom_method").set_value("csv").run()
+    assert app.session_state["job_key"] == app.session_state["compare_job_key"] == ""
+    assert "upload your csv" in text_of(app)
+    open_page(app, "Traffic")
+    app.button(key="counted_example").click().run()
+    counts = app.session_state["counted_csv"]
+    assert counts and "this is what will run" in text_of(app)
+    app.sidebar.radio(key="traffic_kind").set_value("preset").run()
+    assert app.sidebar.selectbox(key="preset").value == "peak"
+    app.sidebar.radio(key="traffic_kind").set_value("custom").run()
+    assert app.sidebar.radio(key="custom_method").value == "csv"
+    app.sidebar.radio(key="custom_method").set_value("manual").run()
+    assert "describe the traffic" in text_of(app)
+    assert "this is what will run" not in text_of(app)
+    assert app.session_state["counted_csv"] == counts
+    assert not app.exception
+
+
+def test_csv_upload_replacement_and_removal_clear_old_runs(app):
+    from custom_traffic.counts import EXAMPLE
+
+    open_page(app, "Traffic")
+    app.sidebar.radio(key="traffic_kind").set_value("custom").run()
+    app.sidebar.radio(key="custom_method").set_value("csv").run()
+    survey = b"start,end,approach,movement,count\n0,300,north,straight,100\n"
+    for _ in range(2):
+        app.session_state["job_key"] = "old"
+        app.file_uploader[0].set_value(("counts.csv", survey, "text/csv")).run()
+        assert app.session_state["job_key"] == ""
+        assert app.session_state["counted_csv"] == survey.decode()
+        assert "both lanes" in text_of(app)
+        lanes = next(table.value for table in app.dataframe
+                     if "Straight" in table.value.columns)
+        assert lanes["Total"].tolist() == [50, 50]
+        app.file_uploader[0].set_value(None).run()
+        assert not app.session_state["counted_csv"]
+        assert "this is what will run" not in text_of(app)
+    app.file_uploader[0].set_value(("counts.csv", survey, "text/csv")).run()
+    app.button(key="counted_example").click().run()
+    app.run()
+    assert app.session_state["counted_csv"] == EXAMPLE
+    assert not app.exception
+
+
 def test_the_fleet_and_why_the_greens_are_long_are_explained(app):
     open_page(app, "Traffic")
     body = text_of(app)
@@ -352,7 +406,8 @@ def test_a_setting_chosen_on_the_traffic_page_is_not_lost(app):
     """
     from custom_traffic.counts import EXAMPLE
 
-    app.session_state["traffic_kind"] = "counted"
+    app.sidebar.radio(key="traffic_kind").set_value("custom").run()
+    app.sidebar.radio(key="custom_method").set_value("csv").run()
     app.session_state["counted_csv"] = EXAMPLE
     open_page(app, "Traffic")
 
@@ -376,7 +431,8 @@ def test_the_traffic_actually_run_follows_that_choice(app):
     """
     from custom_traffic.counts import EXAMPLE
 
-    app.session_state["traffic_kind"] = "counted"
+    app.sidebar.radio(key="traffic_kind").set_value("custom").run()
+    app.sidebar.radio(key="custom_method").set_value("csv").run()
     app.session_state["counted_csv"] = EXAMPLE
 
     seen = {}

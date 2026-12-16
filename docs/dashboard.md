@@ -5,8 +5,8 @@ Start the [dashboard](../README.md#run-the-dashboard) and open **Control room**.
 ## Traffic
 
 - **Ready-made** offers five presets. Use the same preset, run length and seed to repeat a run.
-- **My own** lets you set counts, arrival windows, speeds and turning movements by lane. Enter a value or click **Generate example**, then **Preview traffic**. Check the resolved counts before returning to Control room.
-- **Counted** accepts a [traffic survey CSV](traffic_counts.md). The reading number controls how arrivals are distributed within each interval.
+- **Custom traffic → Enter manually** lets you set counts, arrival windows, speeds and turning movements by lane. Enter a value or click **Generate example**, then **Preview traffic**. Check the counts before returning to Control room.
+- **Custom traffic → Upload CSV** accepts a [traffic survey CSV](traffic_counts.md). The reading number controls how arrivals are distributed within each interval.
 
 Lane 0 serves right turns and straight traffic. Lane 1 serves straight traffic and left turns. A disabled lane or an explicit zero stays empty. On enabled lanes the form can fill gaps using the selected scenario and seed. For example, if a lane has 200 vehicles and 50 turn right, the remaining 150 go straight.
 

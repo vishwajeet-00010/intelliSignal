@@ -65,12 +65,17 @@ def sidebar(status: dict):
         st.divider()
         st.markdown("**Traffic**")
         kind = st.radio(
-            "Source", ["preset", "custom", "counted"],
+            "Source", ["preset", "custom"],
             format_func=lambda k: {"preset": "Ready-made",
-                                   "custom": "My own",
-                                   "counted": "Counted"}[k],
+                                   "custom": "Custom traffic"}[k],
             horizontal=True, key="traffic_kind",
             label_visibility="collapsed", on_change=state.reset_traffic)
+
+        if kind == "custom":
+            st.radio("How to add traffic", ["manual", "csv"],
+                     format_func=lambda m: {"manual": "Enter manually",
+                                            "csv": "Upload CSV"}[m],
+                     key="custom_method", on_change=state.reset_traffic)
 
         if kind == "preset":
             chosen = st.selectbox(
@@ -78,9 +83,9 @@ def sidebar(status: dict):
                 format_func=lambda k: PRESETS[k].label, key="preset",
                 on_change=state.reset_traffic)
             st.caption(PRESETS[chosen].headline)
-        elif kind == "counted":
+        elif state.using_counts():
             text = state.get("counted_csv") or ""
-            st.caption("A traffic count from the junction itself."
+            st.caption("Traffic counts loaded."
                        if text.strip()
                        else "No count file yet - open the Traffic page.")
         else:

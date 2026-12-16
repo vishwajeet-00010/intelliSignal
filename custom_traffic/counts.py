@@ -115,6 +115,14 @@ def _norm(value: str) -> str:
     return str(value or "").strip().lower()
 
 
+def _whole_number(text: str) -> int:
+    """Accept spreadsheet values like 3.0 without rounding fractions."""
+    value = float(text)
+    if not value.is_integer():
+        raise ValueError
+    return int(value)
+
+
 def read_counts(text: str, traffic_model: str = "indian_urban"
                 ) -> CountSummary:
     """Read a count file. Raises `CountFileError` with what is wrong."""
@@ -133,7 +141,6 @@ def read_counts(text: str, traffic_model: str = "indian_urban"
 
     known = {v.name for v in get_fleet(traffic_model)}
     summary = CountSummary()
-    seen_intervals: List[Tuple[float, float]] = []
     earliest: Optional[float] = None
 
     for number, raw in enumerate(stream, start=2):
@@ -149,6 +156,8 @@ def read_counts(text: str, traffic_model: str = "indian_urban"
             end = parse_time(cell("end"))
         except CountFileError as error:
             raise CountFileError("Row {}: {}".format(number, error))
+        if not math.isfinite(start) or not math.isfinite(end):
+            raise CountFileError("Row {}: enter finite start and end times.".format(number))
         if end <= start:
             raise CountFileError(
                 "Row {}: the interval ends at or before it starts "
@@ -170,7 +179,7 @@ def read_counts(text: str, traffic_model: str = "indian_urban"
                     number, cell("movement"), ", ".join(MOVEMENTS)))
 
         try:
-            count = int(float(cell("count")))
+            count = _whole_number(cell("count"))
         except ValueError:
             raise CountFileError(
                 "Row {}: {!r} is not a vehicle count.".format(
@@ -192,7 +201,7 @@ def read_counts(text: str, traffic_model: str = "indian_urban"
         lane: Optional[int] = None
         if cell("lane"):
             try:
-                lane = int(float(cell("lane")))
+                lane = _whole_number(cell("lane"))
             except ValueError:
                 raise CountFileError("Row {}: {!r} is not a lane number."
                                      .format(number, cell("lane")))
@@ -212,8 +221,6 @@ def read_counts(text: str, traffic_model: str = "indian_urban"
         earliest = start if earliest is None else min(earliest, start)
         summary.rows.append(CountRow(start, end, approach, movement, count,
                                      vehicle, lane))
-        if (start, end) not in seen_intervals:
-            seen_intervals.append((start, end))
 
     if not summary.rows:
         raise CountFileError("The file has no counts in it.")
@@ -239,11 +246,8 @@ def to_workload(summary: CountSummary, name: str = "counted",
                 duration_s: Optional[float] = None) -> ResolvedWorkload:
     """Build one realisation of the counted demand.
 
-    The counts are exact. Only the arrival times inside each interval,
-    and the split of a mixed count into vehicle classes, are drawn - and
-    both from `seed`, so the same seed gives the same traffic and a
-    different seed gives another equally valid reading of the same
-    counts.
+    Preserve each count. The seed fixes arrival times, missing vehicle
+    classes and the first lane for straight traffic without a lane number.
     """
     from custom_traffic.fleet import get_fleet
     from utils.config_loader import load_config
@@ -257,17 +261,20 @@ def to_workload(summary: CountSummary, name: str = "counted",
     rng = random.Random(int(seed) * 7919 + 13)
 
     vehicles: List[Vehicle] = []
-    per_lane: Dict[Tuple[str, int], Dict[str, int]] = {}
+    per_lane = {(arm, lane): dict.fromkeys(MOVEMENTS, 0)
+                for arm in APPROACHES for lane in range(LANES_PER_APPROACH)}
+    estimated_lanes = set()
     counter = 0
     for row in sorted(summary.rows,
                       key=lambda r: (r.start_s, r.approach, r.movement)):
-        lane = row.lane
-        if lane is None:
-            lane = LANE_FOR_MOVEMENT.get(row.movement,
-                                         rng.randint(0, LANES_PER_APPROACH - 1))
-        bucket = per_lane.setdefault((row.approach, lane),
-                                     {m: 0 for m in MOVEMENTS})
-        bucket[row.movement] += row.count
+        split = row.lane is None and row.movement == "straight"
+        first_lane = row.lane
+        if first_lane is None:
+            # Keep one draw per unspecified row so later arrivals stay identical.
+            start_lane = rng.randrange(LANES_PER_APPROACH)
+            first_lane = LANE_FOR_MOVEMENT.get(row.movement, start_lane)
+        if split:
+            estimated_lanes.add(row.approach)
         span = max(row.end_s - row.start_s, step)
         # The simulator moves in whole steps, so a drawn arrival has to be
         # put on one - and rounding to the nearest can push a vehicle
@@ -279,7 +286,9 @@ def to_workload(summary: CountSummary, name: str = "counted",
         first = math.ceil(row.start_s / step) * step
         last = (math.ceil(row.end_s / step) - 1) * step
         last = min(max(last, first), duration - step)
-        for _ in range(row.count):
+        for offset in range(row.count):
+            lane = (first_lane + offset) % LANES_PER_APPROACH if split else first_lane
+            per_lane[row.approach, lane][row.movement] += 1
             moment = row.start_s + rng.random() * span
             moment = min(max(round(moment / step) * step, first), last)
             klass = row.vehicle or rng.choices(names, weights=weights)[0]
@@ -297,8 +306,8 @@ def to_workload(summary: CountSummary, name: str = "counted",
     lanes: List[ResolvedLane] = []
     for approach in APPROACHES:
         for index in range(LANES_PER_APPROACH):
-            turns = per_lane.get((approach, index),
-                                 {m: 0 for m in MOVEMENTS})
+            turns = per_lane[approach, index]
+            source = "auto" if approach in estimated_lanes else "user"
             total = sum(turns.values())
             lanes.append(ResolvedLane(
                 approach=approach, lane=index, enabled=total > 0,
@@ -306,8 +315,8 @@ def to_workload(summary: CountSummary, name: str = "counted",
                 speed_kmh=float(LANE_SPEED_KMH),
                 turns={m: turns.get(m, 0)
                        for m in _movements_for(index)},
-                provenance={"count": "user", "window": "user",
-                            "speed": "auto", "turns": "user"}))
+                provenance={"count": source, "window": "user",
+                            "speed": "auto", "turns": source}))
 
     return ResolvedWorkload(
         name=name, base_scenario=base_scenario, duration_s=duration,

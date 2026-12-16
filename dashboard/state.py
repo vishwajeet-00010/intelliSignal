@@ -12,7 +12,8 @@ from simulation.engine import OPERATING_PROFILE
 DEFAULTS: Dict[str, Any] = {
     "page": "Control room",
     # the traffic
-    "traffic_kind": "preset",          # preset | custom | counted
+    "traffic_kind": "preset",
+    "custom_method": "manual",
     "preset": "typical",
     "duration_s": 900.0,
     "seed": 6101,
@@ -37,12 +38,14 @@ DEFAULTS: Dict[str, Any] = {
 }
 
 
-# Preserve these widget values when navigating away from Traffic.
-PAGE_ONLY = ("duration_s", "seed", "counted_seed")
+# Keep settings even while their widgets are hidden.
+PAGE_ONLY = ("duration_s", "seed", "counted_seed", "custom_method", "preset")
 
 
 def init() -> None:
     """Fill in anything missing. Safe to call on every rerun."""
+    if st.session_state.get("traffic_kind") == "counted":
+        st.session_state.update(traffic_kind="custom", custom_method="csv")
     for key, value in DEFAULTS.items():
         if key not in st.session_state:
             st.session_state[key] = (list(value) if isinstance(value, list)
@@ -73,6 +76,10 @@ def reset_traffic() -> None:
         st.session_state[key] = DEFAULTS[key]
 
 
+def using_counts() -> bool:
+    return get("traffic_kind") == "custom" and get("custom_method") == "csv"
+
+
 def current_workload():
     """The traffic the whole dashboard is working on right now.
 
@@ -82,7 +89,7 @@ def current_workload():
     from custom_traffic.workload import ResolvedWorkload
     from simulation.engine import preset_workload
 
-    if get("traffic_kind") == "counted":
+    if using_counts():
         from custom_traffic.counts import (CountFileError, read_counts,
                                            to_workload)
         text = get("counted_csv") or ""
@@ -113,7 +120,7 @@ def traffic_label() -> str:
     """How the current traffic is named on screen."""
     from simulation.engine import PRESETS
 
-    if get("traffic_kind") == "counted":
+    if using_counts():
         return ("Counted traffic" if (get("counted_csv") or "").strip()
                 else "Counted traffic (no file yet)")
     if get("traffic_kind") == "custom":

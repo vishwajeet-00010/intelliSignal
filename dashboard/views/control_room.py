@@ -75,7 +75,11 @@ def render(ctx: Dict[str, Any]) -> None:
 
     st.markdown("## Control room")
     if workload is None:
-        if state.get("traffic_kind") == "custom":
+        if state.using_counts():
+            ui.note("Open **Traffic** to upload your CSV or try the worked "
+                    "example. Check the counts before running the junction.",
+                    "info", "Add traffic counts")
+        elif state.get("traffic_kind") == "custom":
             ui.note("On the **Traffic** page, enter your traffic or click "
                     "**Generate example**, then click **Preview traffic**. "
                     "Return here and click **Run the junction**.",

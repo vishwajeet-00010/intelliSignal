@@ -80,6 +80,22 @@ def _fleet_panel() -> None:
                     "this junction, not the most responsive one.")
 
 
+def _load_count_file(key):
+    uploaded = state.get(key)
+    text = uploaded.getvalue().decode("utf-8-sig", "replace") if uploaded else ""
+    state.put("counted_csv", text)
+    state.reset_traffic()
+
+
+def _use_count_example():
+    from custom_traffic.counts import EXAMPLE
+
+    state.put("counted_csv", EXAMPLE)
+    # Replace the uploader so a previous file cannot overwrite the example.
+    state.put("upload_revision", state.get("upload_revision", 0) + 1)
+    state.reset_traffic()
+
+
 def _counted_panel():
     """Traffic read from a count of the junction itself."""
     import pandas as pd
@@ -87,28 +103,22 @@ def _counted_panel():
     from custom_traffic.counts import (EXAMPLE, CountFileError, read_counts,
                                        to_workload)
 
-    st.markdown("#### A count of the junction")
-    st.caption(
-        "One row per interval, approach, turning movement and vehicle "
-        "class. This is the ordinary record a traffic survey produces, "
-        "and it is the only kind of traffic on this page that was "
-        "observed rather than invented.")
+    st.markdown("#### Upload traffic counts")
+    st.caption("Use one row for each time interval, street, movement and "
+               "vehicle class. Download the template to see an example.")
 
     columns = st.columns([2, 1])
     with columns[0]:
-        uploaded = st.file_uploader(
-            "Count file (CSV)", type=["csv"], key="counted_upload",
+        key = "counted_upload_{}".format(state.get("upload_revision", 0))
+        st.file_uploader(
+            "Count file (CSV)", type=["csv"], key=key,
+            on_change=_load_count_file, args=(key,),
             help="Columns: start, end, approach, movement, count. "
                  "Optionally vehicle and lane.")
-        if uploaded is not None:
-            state.put("counted_csv",
-                      uploaded.getvalue().decode("utf-8-sig", "replace"))
     with columns[1]:
         st.markdown("&nbsp;", unsafe_allow_html=True)
-        if st.button("Use the worked example", width="stretch",
-                     key="counted_example"):
-            state.put("counted_csv", EXAMPLE)
-            st.rerun()
+        st.button("Use the worked example", width="stretch",
+                  key="counted_example", on_click=_use_count_example)
         st.download_button("Download a template", EXAMPLE,
                            file_name="traffic_count_template.csv",
                            mime="text/csv", width="stretch",
@@ -133,6 +143,10 @@ def _counted_panel():
 
     for warning in summary.warnings:
         ui.note(warning, "warn")
+    if any(row.lane is None and row.movement == "straight" for row in summary.rows):
+        st.caption("Some straight traffic has no lane number. The simulator "
+                   "splits each of those rows as evenly as possible across "
+                   "both lanes. Enter lane numbers to use measured counts.")
 
     ui.tiles([
         {"label": "Counted", "value": summary.total, "digits": 0,
@@ -159,41 +173,43 @@ def _counted_panel():
         st.dataframe(pd.DataFrame(summary.table()), hide_index=True,
                      width="stretch", height=260)
     with columns[1]:
-        st.markdown("**A count says how many, not when**")
-        st.write(
-            "Forty-five motorcycles between 08:00 and 08:15 does not say "
-            "which second each arrived. The counts below are exactly what "
-            "was counted; the arrival times within each interval are "
-            "drawn. Change the reading to get another equally valid "
-            "arrangement of the same counts, and measure on several "
-            "before believing a difference.")
+        st.markdown("**Arrival times**")
+        st.write("The simulator estimates when each vehicle arrives within "
+                 "its time interval. Change the reading to try another "
+                 "arrival order with the same counts.")
         st.number_input("Reading", min_value=1, max_value=99, step=1,
                         key="counted_seed", on_change=state.reset_traffic,
                         help="The same reading always gives the same "
                              "arrival times.")
 
-    return to_workload(summary, name="counted",
-                       seed=int(state.get("counted_seed") or 1))
+    workload = to_workload(summary, name="counted",
+                           seed=int(state.get("counted_seed") or 1))
+    with st.expander("Vehicles per lane in the simulation"):
+        st.dataframe(pd.DataFrame([{
+            "Street": lane.approach.title(),
+            "Lane": lane.lane,
+            "Straight": lane.turns.get("straight", 0),
+            "Right": lane.turns.get("right", 0),
+            "Left": lane.turns.get("left", 0),
+            "Total": lane.count,
+        } for lane in workload.active_lanes]), hide_index=True, width="stretch")
+    return workload
 
 
 def render(ctx: Dict[str, Any]) -> None:
     st.markdown("## Traffic")
 
-    kind = state.get("traffic_kind")
-    st.caption(
-        "Traffic comes from a ready-made pattern or from what you type "
-        "here; the switch is in the sidebar, under **Traffic**. Either "
-        "way it ends as an explicit list of vehicles, which is what lets "
-        "two controllers meet the same traffic.")
+    st.caption("Choose a ready-made pattern or custom traffic in the sidebar. "
+               "Every controller gets the same vehicle arrivals.")
 
     st.divider()
-    if kind == "counted":
+    if state.using_counts():
         workload = _counted_panel()
         if workload is None:
             st.divider()
             _fleet_panel()
             return
-    elif kind == "preset":
+    elif state.get("traffic_kind") == "preset":
         _preset_cards()
         st.write("")
         columns = st.columns([1, 1, 3])
