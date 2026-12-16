@@ -38,12 +38,11 @@ visible rather than hidden.
 from __future__ import annotations
 
 import argparse
-import itertools
 import json
 import os
 import statistics
 import sys
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -53,12 +52,10 @@ from agents.phase_dqn_agent import PhaseDQNAgent
 from evaluation.harness import (ControllerRun, aggregate, fixed_policy,
                                 max_pressure_policy, run_actuated, run_agent,
                                 run_policy)
-from rl.phase_state import extractor_from_contract
 from rl.timing_profile import compatible, get_profile
 from training.workload_library import split, sumo_seeds
 
 
-# ---------------------------------------------------------------------------
 def tune_fixed(profile, workloads, seeds, step: int = 3,
                quiet: bool = False) -> Dict[str, Any]:
     """Sweep north-south and east-west green independently.
@@ -93,7 +90,6 @@ def tune_fixed(profile, workloads, seeds, step: int = 3,
     return best
 
 
-# ---------------------------------------------------------------------------
 def load_candidate(path: Optional[str], profile):
     """Load a checkpoint and refuse one that does not fit the profile."""
     if not path or not os.path.exists(path):
@@ -108,7 +104,6 @@ def load_candidate(path: Optional[str], profile):
     return agent, ""
 
 
-# ---------------------------------------------------------------------------
 def evaluate_all(profile_name: str, candidate_a: Optional[str],
                  candidate_b: Optional[str], extension: float = 3.0,
                  duration_s: float = 900.0, tune: bool = True,
@@ -120,7 +115,7 @@ def evaluate_all(profile_name: str, candidate_a: Optional[str],
     val_seeds = sumo_seeds("validation", len(validation))
     test_seeds = sumo_seeds("test", len(test))
 
-    # --- the fixed baseline, tuned where the models were selected ------
+    # the fixed baseline, tuned where the models were selected
     if fixed_plan is None and tune:
         if not quiet:
             print("tuning the fixed plan on the VALIDATION split "
@@ -134,7 +129,7 @@ def evaluate_all(profile_name: str, candidate_a: Optional[str],
         fixed_plan = {"ns": profile.durations[0], "ew": profile.durations[0],
                       "delay": None}
 
-    # --- everything is measured on the TEST split, once ----------------
+    # everything is measured on the TEST split, once
     results: Dict[str, List[ControllerRun]] = {}
 
     def record(name, runs):
@@ -210,7 +205,6 @@ def evaluate_all(profile_name: str, candidate_a: Optional[str],
     }
 
 
-# ---------------------------------------------------------------------------
 def render(result: Dict[str, Any]) -> None:
     profile = result["profile"]
     print("\n" + "=" * 104)
@@ -251,7 +245,6 @@ def render(result: Dict[str, Any]) -> None:
     print("=" * 104)
 
 
-# ---------------------------------------------------------------------------
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", default="standard")

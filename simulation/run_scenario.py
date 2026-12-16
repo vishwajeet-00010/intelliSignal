@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 1
-run_scenario.py
-
-One-command demonstration wrapper.
+"""One-command demonstration wrapper.
 
     python simulation/run_scenario.py moderate
     python simulation/run_scenario.py heavy

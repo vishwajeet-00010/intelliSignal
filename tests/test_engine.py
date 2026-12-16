@@ -1,28 +1,11 @@
-"""
-Tests for `simulation/engine.py`.
-
-The engine is the single path from "this traffic, this controller" to a
-measured result. Everything the dashboard shows comes through it, so
-what these tests protect is the property the whole product rests on:
-two controllers on the same traffic are measured the same way, and the
-numbers on the screen are the numbers the simulation produced.
-"""
-
-import json
-import os
-import sys
+"""Test controller comparisons, replay, signal audits and saved runs."""
 
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from rl.timing_profile import get_profile                        # noqa: E402
-from simulation import engine                                    # noqa: E402
-from simulation.engine import (CONTROLLER_ORDER, CONTROLLERS,     # noqa: E402
+from rl.timing_profile import get_profile
+from simulation.engine import (CONTROLLER_ORDER, CONTROLLERS,
                                OPERATING_PROFILE, PRESET_ORDER, PRESETS,
-                               RunResult, compare, configured_plan,
+                               compare, configured_plan,
                                fleet_summary, green_value, load_run,
                                model_status, preset_workload, run_controller,
                                save_run, saved_runs)
@@ -37,9 +20,7 @@ def traffic():
     return preset_workload("offpeak", DURATION)
 
 
-# ---------------------------------------------------------------------------
 # The traffic it offers
-# ---------------------------------------------------------------------------
 def test_every_preset_builds_and_is_described():
     for key in PRESET_ORDER:
         preset = PRESETS[key]
@@ -73,9 +54,7 @@ def test_heavier_presets_really_are_heavier():
     assert light < busy < peak
 
 
-# ---------------------------------------------------------------------------
 # Running a controller
-# ---------------------------------------------------------------------------
 def test_a_fixed_plan_run_reports_everything_a_page_needs(traffic):
     result = run_controller(traffic, "fixed_time", seed=SEED,
                             plan={"ns": 22, "ew": 15})
@@ -144,9 +123,7 @@ def test_the_same_traffic_and_seed_give_the_same_result(traffic):
     assert first.completed == second.completed
 
 
-# ---------------------------------------------------------------------------
 # Comparing
-# ---------------------------------------------------------------------------
 def test_a_comparison_is_against_the_fixed_plan(traffic):
     runs = [run_controller(traffic, key, seed=SEED, record=False)
             for key in ("fixed_time", "actuated")]
@@ -173,9 +150,7 @@ def test_an_empty_comparison_is_empty_rather_than_broken():
     assert compare([])["rows"] == []
 
 
-# ---------------------------------------------------------------------------
 # Saving and reloading
-# ---------------------------------------------------------------------------
 def test_a_saved_run_reloads_with_the_same_numbers(traffic, tmp_path):
     result = run_controller(traffic, "fixed_time", seed=SEED,
                             plan={"ns": 18, "ew": 18})
@@ -205,9 +180,7 @@ def test_a_damaged_saved_run_is_skipped(tmp_path):
     assert saved_runs(directory=str(tmp_path)) == []
 
 
-# ---------------------------------------------------------------------------
 # What the pages read without running anything
-# ---------------------------------------------------------------------------
 def test_the_model_status_lists_what_it_checked():
     status = model_status()
     assert status["profile"] == OPERATING_PROFILE
@@ -255,9 +228,7 @@ def test_every_controller_the_dashboard_offers_is_explained():
             "a visitor should learn what it does, not just its name"
 
 
-# ===========================================================================
 # A saved run must be attributable
-# ===========================================================================
 def test_a_model_run_records_which_network_produced_it(traffic, tmp_path):
     """A registry entry is a pointer, and pointers move.
 

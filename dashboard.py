@@ -1,26 +1,4 @@
-"""
-IntelliSignal
-dashboard.py
-
-The product: a traffic-signal controller for an Indian urban junction,
-with the evidence for everything it claims.
-
-    streamlit run dashboard.py
-
-Five pages, in the order a visitor needs them:
-
-    Control room   choose a controller, run the junction, watch it
-    Traffic        what is on the road, ready-made or described by hand
-    Compare        every controller on the same vehicles, and Hybrid
-    The model      which model is in charge, and how it was chosen
-    Method         how this is modelled and measured, and what it does
-                   not claim
-
-Everything any page shows comes from `simulation/engine.py`, which runs
-every controller through `evaluation/harness.py`. There is no second
-code path for the picture, and nothing on screen is pre-computed except
-runs the user has already asked for.
-"""
+"""Streamlit entry point for IntelliSignal."""
 
 from __future__ import annotations
 
@@ -56,28 +34,22 @@ PAGES = {
 }
 
 
-@st.cache_resource(show_spinner=False)
-def _status_cache_token() -> dict:
-    """A place to hang the model status so it is read once per server."""
-    return {}
+@st.cache_resource(show_spinner=False, max_entries=1)
+def _model_status(registry_mtime: float) -> dict:
+    """Reload when the registry timestamp changes."""
+    return model_status(OPERATING_PROFILE)
 
 
 def current_status() -> dict:
-    """Which model is in charge. Re-read when the registry file changes."""
     from agents.phase_dqn_agent import REGISTRY_PATH
 
-    cache = _status_cache_token()
     try:
         stamp = os.path.getmtime(REGISTRY_PATH)
     except OSError:
         stamp = 0.0
-    if cache.get("stamp") != stamp:
-        cache["stamp"] = stamp
-        cache["status"] = model_status(OPERATING_PROFILE)
-    return cache["status"]
+    return _model_status(stamp)
 
 
-# ---------------------------------------------------------------------------
 def sidebar(status: dict):
     """Where the traffic and the page are chosen, and nothing else."""
     from simulation.engine import PRESET_ORDER, PRESETS
@@ -92,12 +64,6 @@ def sidebar(status: dict):
 
         st.divider()
         st.markdown("**Traffic**")
-        # These two widgets are keyed on the state they set, so the
-        # widget and the value are one thing. Giving them separate keys
-        # and writing the state by hand meant a second control for the
-        # same choice could disagree with them, and Streamlit resolves
-        # that by keeping the widget - which showed as a page that reset
-        # itself as soon as it was touched.
         kind = st.radio(
             "Source", ["preset", "custom", "counted"],
             format_func=lambda k: {"preset": "Ready-made",
@@ -155,13 +121,8 @@ def sidebar(status: dict):
     return page
 
 
-# ---------------------------------------------------------------------------
 def _page_from_url() -> None:
-    """`?page=Compare` opens that page.
-
-    It is how the pages are screenshotted for the report, and it means a
-    link to one page of the dashboard goes where it says it does.
-    """
+    """Allow a direct link to a page such as ?page=Compare."""
     wanted = st.query_params.get("page")
     if wanted in PAGES and st.session_state.get("page") != wanted:
         st.session_state["page"] = wanted

@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 3
-agents/dqn_config.py
-
-Loads the DQN and training settings.
+"""Loads the DQN and training settings.
 
 The layering is the same idea as rl/config.py:
 
@@ -67,7 +63,6 @@ class DQNConfigError(ValueError):
     """Raised when the DQN settings cannot produce a working training run."""
 
 
-# ---------------------------------------------------------------------------
 @dataclass
 class DQNConfig:
     """Every number the agent and the training loop use.
@@ -102,7 +97,6 @@ class DQNConfig:
     best_window: int = 5
     vary_episode_seed: bool = True
 
-    # ------------------------------------------------------------------
     def validate(self) -> "DQNConfig":
         """Raise DQNConfigError when a setting cannot work."""
         if not self.hidden_layers or any(int(h) <= 0 for h in self.hidden_layers):
@@ -153,7 +147,6 @@ class DQNConfig:
             raise DQNConfigError("training.best_window must be at least 1.")
         return self
 
-    # ------------------------------------------------------------------
     def decay_steps(self, steps_per_episode: int) -> int:
         """How many environment steps the epsilon schedule stretches over.
 
@@ -166,7 +159,6 @@ class DQNConfig:
         total = max(int(self.episodes) * int(steps_per_episode), 1)
         return max(int(round(total * float(self.exploration_fraction))), 1)
 
-    # ------------------------------------------------------------------
     def as_dict(self) -> Dict[str, Any]:
         data = asdict(self)
         data["hidden_layers"] = [int(h) for h in self.hidden_layers]
@@ -192,7 +184,6 @@ class DQNConfig:
         ]))
 
 
-# ---------------------------------------------------------------------------
 def _deep_merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
     result = copy.deepcopy(base)
     for key, value in (override or {}).items():

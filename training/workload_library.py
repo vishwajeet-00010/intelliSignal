@@ -1,51 +1,9 @@
-"""
-IntelliSignal
-training/workload_library.py
-
-The traffic a controller is trained, selected and finally judged on.
-
-Why this exists
----------------
-Every model before 24 Nov 2026 was trained on exactly two demand
-patterns - `moderate` and `heavy` - both balanced, both steady for the
-whole run. A custom workload is nothing like either, and the measured
-consequence was severe: on 528 vehicles concentrated on two of the eight
-lanes, the moderate model's observation pinned at its clipping limit in
-up to 93 % of decisions and it emitted the shortest green on its menu 88 %
-of the time.
-
-A controller cannot be expected to generalise to traffic it has never
-been shown. This module builds that variety:
-
-    balanced        even demand on all four approaches
-    directional     one axis much busier than the other
-    lane_skew       one lane of an approach much busier than its partner
-    burst           a quiet run with a heavy pulse in the middle
-    ramp            demand that builds through the run
-    turn_heavy      an unusual turning split
-    light/heavy     the same shapes at different intensities
-
-Three disjoint splits
----------------------
-    train       what the agent sees while learning
-    validation  what `best.pt` is chosen on
-    test        what the final number is reported on, touched once
-
-The three use different workload seeds AND different SUMO seeds, so a
-model cannot be selected on the traffic it was fitted to, nor reported on
-the traffic it was selected on.
-"""
+"""Generate reproducible traffic schedules for training, validation and testing."""
 
 from __future__ import annotations
 
-import os
 import random
-import sys
-from typing import Dict, List, Optional, Tuple
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
+from typing import Dict, List, Tuple
 
 from custom_traffic.network import APPROACHES, LANES_PER_APPROACH
 from custom_traffic.resolver import resolve
@@ -117,7 +75,6 @@ INTENSITY = {"light": 280.0, "moderate": 480.0, "heavy": 700.0}
 BASE_SCENARIO = "indian_arterial"
 
 
-# ---------------------------------------------------------------------------
 def _lane(spec: CustomSpec, approach: str, index: int, count: int,
           window: Tuple[float, float] = None, speed: float = None,
           turns: Dict[str, float] = None, mode: str = "counts") -> None:
@@ -137,9 +94,7 @@ def _per_lane(vph: float, duration: float) -> int:
     return int(round(vph * duration / 3600.0 / LANES_PER_APPROACH))
 
 
-# ---------------------------------------------------------------------------
 # One demand realisation, drawn from the seed
-# ---------------------------------------------------------------------------
 def _rng(seed: int, key: str) -> random.Random:
     """A generator that depends on the seed and what it is drawing."""
     mixed = (int(seed) * 2654435761) ^ (sum(ord(c) * (i + 11)
@@ -242,7 +197,6 @@ def _resample_fleet(workload: ResolvedWorkload, seed: int
     return workload
 
 
-# ---------------------------------------------------------------------------
 def build(shape: str, intensity: str, duration_s: float, seed: int,
           vary: bool = True) -> ResolvedWorkload:
     """One workload of a given shape and intensity.
@@ -258,7 +212,6 @@ def build(shape: str, intensity: str, duration_s: float, seed: int,
         return _build_varied(shape, intensity, duration_s, seed, base)
     return _build_fixed(shape, intensity, duration_s, seed, base)
 
-# ---------------------------------------------------------------------------
 def _build_varied(shape: str, intensity: str, duration_s: float, seed: int,
                   base: float) -> ResolvedWorkload:
     """One drawn realisation of a shape at an intensity."""
@@ -348,7 +301,6 @@ def _build_varied(shape: str, intensity: str, duration_s: float, seed: int,
     return _resample_fleet(workload, seed)
 
 
-# ---------------------------------------------------------------------------
 def _build_fixed(shape: str, intensity: str, duration_s: float, seed: int,
                  base: float) -> ResolvedWorkload:
     """The pre-1-Dec-2026 realisation: one fixed schedule per shape.
@@ -416,7 +368,6 @@ def _build_fixed(shape: str, intensity: str, duration_s: float, seed: int,
     return resolution.workload
 
 
-# ---------------------------------------------------------------------------
 def split(name: str, duration_s: float = 900.0,
           holdout: bool = False) -> List[ResolvedWorkload]:
     """The workloads of one split, in a fixed order.
@@ -492,7 +443,6 @@ def sumo_seeds(name: str, count: int) -> List[int]:
     return [base + index for index in range(count)]
 
 
-# ---------------------------------------------------------------------------
 def describe(workloads: List[ResolvedWorkload]) -> List[Dict[str, object]]:
     """A short table of what a split actually contains."""
     rows = []

@@ -8,16 +8,9 @@ and only what the count does not say - which second inside the interval
 each vehicle arrived - is drawn.
 """
 
-import os
-import sys
-
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from custom_traffic.counts import (EXAMPLE, CountFileError,  # noqa: E402
+from custom_traffic.counts import (EXAMPLE, CountFileError,
                                    parse_time, read_counts, realisations,
                                    to_workload)
 
@@ -29,9 +22,7 @@ SMALL = """start,end,approach,movement,vehicle,count
 """
 
 
-# ---------------------------------------------------------------------------
 # Reading the file
-# ---------------------------------------------------------------------------
 def test_times_may_be_clock_or_seconds():
     assert parse_time("08:00") == 28800.0
     assert parse_time("08:00:30") == 28830.0
@@ -100,9 +91,7 @@ def test_shorthand_movement_names_are_accepted():
     assert summary.by_movement() == {"straight": 15}
 
 
-# ---------------------------------------------------------------------------
 # Becoming traffic
-# ---------------------------------------------------------------------------
 def test_every_counted_vehicle_reaches_the_workload():
     summary = read_counts(EXAMPLE)
     workload = to_workload(summary, seed=1)
@@ -148,9 +137,7 @@ def test_turns_are_recorded_on_the_lane_that_serves_them():
                if v.movement == "right")
 
 
-# ---------------------------------------------------------------------------
 # What a count does and does not fix
-# ---------------------------------------------------------------------------
 def test_the_same_reading_gives_the_same_traffic():
     summary = read_counts(EXAMPLE)
     assert to_workload(summary, seed=7).schedule_id == \
@@ -182,9 +169,7 @@ def test_several_readings_are_offered_because_one_is_a_guess():
     assert len({w.schedule_id for w in drawn}) == 4
 
 
-# ---------------------------------------------------------------------------
 # A vehicle stays in the interval it was counted in
-# ---------------------------------------------------------------------------
 TWO_MINUTES = ("start,end,approach,movement,count@"
                "0,60,north,straight,100@"
                "60,120,north,straight,10@").replace("@", "\n")

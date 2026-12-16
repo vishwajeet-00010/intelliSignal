@@ -1,14 +1,4 @@
-"""
-IntelliSignal
-dashboard/views/common.py
-
-The pieces more than one page shows: a run's headline numbers, the
-audit of its signal, its decisions, and the traffic it was measured on.
-
-They live here rather than in each page so that the same run is
-described the same way wherever it appears - and so that the audit is
-never quietly left off a page that reports a number.
-"""
+"""Shared metrics, signal checks and timelines for measured runs."""
 
 from __future__ import annotations
 
@@ -22,7 +12,6 @@ from simulation.engine import green_value
 from rl.timing_profile import get_profile
 
 
-# ---------------------------------------------------------------------------
 def current_result(result, status):
     """Skip old DQN runs, including runs saved without model fingerprints."""
     if (result is not None and result.controller == "dqn"
@@ -72,7 +61,6 @@ def metric_glossary() -> None:
                 ui.METRIC_HELP[key]))
 
 
-# ---------------------------------------------------------------------------
 def audit_panel(result, expanded: bool = False) -> None:
     """What was checked about this run, and what the answer was.
 
@@ -147,7 +135,6 @@ def audit_panel(result, expanded: bool = False) -> None:
                 hide_index=True, width="stretch")
 
 
-# ---------------------------------------------------------------------------
 def replay_block(result, height: int = 640) -> None:
     junction.replay_view(
         result.replay, height=height,
@@ -252,7 +239,6 @@ def decisions_block(result) -> None:
                      height=min(38 * len(rows) + 40, 420))
 
 
-# ---------------------------------------------------------------------------
 def traffic_card(workload, compact: bool = False) -> None:
     """What is on the road: how much, which vehicles, arriving when."""
     if workload is None:

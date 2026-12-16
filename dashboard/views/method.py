@@ -1,15 +1,4 @@
-"""
-IntelliSignal
-dashboard/views/method.py
-
-How the junction is modelled, how a controller is measured, and what
-this project does not claim.
-
-The limitations are on the page rather than in a footnote because a
-result whose limits are hidden is worth less than one whose limits are
-stated, and because every one of them has at some point been the thing
-that made a number wrong.
-"""
+"""Explain signal timing, traffic splits and simulation limits."""
 
 from __future__ import annotations
 
@@ -155,7 +144,6 @@ def _limits() -> None:
         st.markdown("- " + text)
 
 
-# ---------------------------------------------------------------------------
 def render(ctx: Dict[str, Any]) -> None:
     st.markdown("## Method")
     st.caption(

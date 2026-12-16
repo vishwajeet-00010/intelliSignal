@@ -1,71 +1,18 @@
-"""
-IntelliSignal
-simulation/hybrid.py
-
-The Hybrid controller: give the DQN a fixed amount of time to prove itself.
-
-What happens when the user presses Run
---------------------------------------
-    t = 0      traffic starts moving under a valid fixed-time plan
-               (a validated tuned plan if one matches this workload,
-                otherwise the plan configured for the base scenario)
-    t = 0..    in the background, and against a deadline:
-                 1. tune north-south and east-west green independently
-                 2. try an existing phase-duration DQN on this workload
-                 3. if it does not already qualify, train a candidate,
-                    freezing and validating it at intervals
-    deadline   whatever has not finished is abandoned and said so
-
-The point of the deadline is that a demonstration cannot wait. The default
-budget is five minutes of WALL-CLOCK time, which is not the same thing as
-simulated traffic time - a 1800 s simulation runs in about fifteen seconds.
-
-The decision rule
------------------
-The DQN is selected only when, across matched validation runs, it has
-
-    * lower mean waiting time per vehicle, AND
-    * at least equal mean throughput, AND
-    * no increase in vehicles still waiting to enter
-
-Anything else selects the best fixed plan that was actually measured. A tie
-goes to fixed time: a learned controller has to earn its place, and "no
-worse" is not "better".
-
-Three ways the search ends early:
-    * the DQN qualifies      -> stop, save the checkpoint for this workload
-    * `patience` consecutive failed checks -> stop, select fixed time
-    * the deadline or the episode limit    -> stop, select fixed time
-
-What "matched" means
---------------------
-Both controllers are handed the same explicit vehicle list, the same SUMO
-seed, the same simulated duration and the same `utils.metrics.MetricsCollector`.
-With a custom workload the arrivals are written out vehicle by vehicle, so
-this is exact rather than merely reproducible. Training seeds and validation
-seeds never overlap.
+"""Tune fixed timings and compare with DQN on matched runs. The model must reduce
+delay while meeting throughput, backlog and worst-approach limits.
 """
 
 from __future__ import annotations
 
 import os
 import statistics
-import sys
-import threading
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from custom_traffic.builder import build_workload, cleanup_workload_inputs
 from custom_traffic.workload import ResolvedWorkload
-from simulation.run_simulation import prepare_sumo_imports, sumo_binary
-from utils.metrics import MetricsCollector
-from utils.sumo_launch import start_sumo
+from utils.config_loader import PROJECT_ROOT
 
 #: Where Hybrid keeps its own candidates and decisions, away from the
 #: registered Moderate/Heavy models.
@@ -87,7 +34,6 @@ SELECTED_DQN = "dqn"
 SELECTED_FIXED = "fixed_time"
 
 
-# ===========================================================================
 @dataclass
 class HybridLimits:
     """The three limits the user can edit under Advanced."""
@@ -285,9 +231,7 @@ class HybridDecision:
         )
 
 
-# ===========================================================================
 # Measurement - the one place a run is turned into numbers
-# ===========================================================================
 def _from_run(run, requested: int, controller: str, seed: int) -> RunMetrics:
     """A harness `ControllerRun`, as the five counts Hybrid reports."""
     metrics = _accounting(run.summary, requested, controller, seed)
@@ -362,9 +306,7 @@ def run_dqn_policy(workload: ResolvedWorkload, agent, seed: int,
     return _from_run(run, workload.total_vehicles, "dqn", seed)
 
 
-# ===========================================================================
 # The decision rule, on its own so it can be tested without SUMO
-# ===========================================================================
 def judge(dqn: Sequence[RunMetrics], fixed: Sequence[RunMetrics]
           ) -> Tuple[bool, str]:
     """Does the DQN qualify against the fixed plan on matched runs?
@@ -434,9 +376,7 @@ def judge(dqn: Sequence[RunMetrics], fixed: Sequence[RunMetrics]
             fixed_thru, dqn_pending, fixed_pending, dqn_worst, fixed_worst))
 
 
-# ===========================================================================
 # Tuning the fixed plan
-# ===========================================================================
 def tune_fixed_plan(workload: ResolvedWorkload, start: FixedPlan,
                     seed: int, deadline: Optional[float] = None,
                     should_stop: Optional[Callable[[], bool]] = None,
@@ -502,9 +442,7 @@ def tune_fixed_plan(workload: ResolvedWorkload, start: FixedPlan,
     return best, complete
 
 
-# ===========================================================================
 # Remembering a decision
-# ===========================================================================
 #: Bumped whenever a stored decision stops meaning what it meant.
 DECISION_FORMAT = 2
 

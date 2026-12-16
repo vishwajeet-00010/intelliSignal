@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 1
-run_simulation.py
-
-Runs one traffic scenario in SUMO, controls nothing more than a fixed-time
+"""Runs one traffic scenario in SUMO, controls nothing more than a fixed-time
 traffic signal, and records real traffic metrics through TraCI.
 
 Usage
@@ -45,9 +41,7 @@ from utils.sumo_launch import start_sumo  # noqa: E402
 RESULTS_CSV_DIR = os.path.join(PROJECT_ROOT, "results", "csv")
 
 
-# --------------------------------------------------------------------------
 # SUMO / TraCI discovery
-# --------------------------------------------------------------------------
 def prepare_sumo_imports() -> None:
     """Make sure the SUMO python tools are importable.
 
@@ -81,9 +75,7 @@ def sumo_binary(use_gui: bool) -> str:
         raise SystemExit("Could not locate '{}': {}".format(name, exc))
 
 
-# --------------------------------------------------------------------------
 # The simulation itself
-# --------------------------------------------------------------------------
 def run_scenario(scenario: str, use_gui: bool = False, quiet: bool = False,
                  duration: float = None, results_dir: str = None) -> dict:
     """Run one scenario end to end and return its summary metrics.
@@ -173,9 +165,7 @@ def run_scenario(scenario: str, use_gui: bool = False, quiet: bool = False,
     return summary
 
 
-# --------------------------------------------------------------------------
 # Result storage
-# --------------------------------------------------------------------------
 def save_results(summary: dict, collector: MetricsCollector, config: dict,
                  results_dir: str = None) -> str:
     """Write the summary CSV and the per-second time-series CSV."""
@@ -199,9 +189,7 @@ def save_results(summary: dict, collector: MetricsCollector, config: dict,
     return summary_path
 
 
-# --------------------------------------------------------------------------
 # Console output
-# --------------------------------------------------------------------------
 def _print_header(config: dict, files: dict) -> None:
     sc = config["scenario"]
     sig = config["signal"]
@@ -239,7 +227,6 @@ def _print_summary(summary: dict, csv_path: str, config: dict) -> None:
     print("=" * 66)
 
 
-# --------------------------------------------------------------------------
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="IntelliSignal Stage 1 - run a fixed-time SUMO traffic scenario.",

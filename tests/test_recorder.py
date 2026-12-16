@@ -8,21 +8,14 @@ sequences with known faults and insist it finds them - because an audit
 that cannot fail is worth nothing.
 """
 
-import os
-import sys
-
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from rl.timing_profile import get_profile                       # noqa: E402
-from simulation.recorder import (APPROACHES, EW_G, EW_Y, NS_G,  # noqa: E402
+from rl.timing_profile import get_profile
+from simulation.recorder import (APPROACHES, EW_G, EW_Y, NS_G,
                                  NS_Y, OTHER, RED, ReplayRecorder,
                                  audit_signal, green_timeline,
                                  signal_segments, state_code)
-from utils.scenario_builder import (ALL_RED, EW_GREEN, NS_GREEN,  # noqa: E402
+from utils.scenario_builder import (ALL_RED, EW_GREEN, NS_GREEN,
                                     NS_YELLOW)
 
 PROFILE = get_profile("standard")
@@ -39,7 +32,7 @@ def sequence(*blocks):
 
 def good_run(cycles=3):
     blocks = []
-    for index in range(cycles):
+    for _ in range(cycles):
         blocks += [(NS_G, 22), (NS_Y, 3), (RED, 2),
                    (EW_G, 15), (EW_Y, 3), (RED, 2)]
     return sequence(*blocks)
@@ -50,9 +43,7 @@ def rules(codes):
                                             CLEAR)["violations"]}
 
 
-# ---------------------------------------------------------------------------
 # The states themselves
-# ---------------------------------------------------------------------------
 def test_the_five_states_this_junction_uses_are_recognised():
     assert state_code(NS_GREEN) == NS_G
     assert state_code(NS_YELLOW) == NS_Y
@@ -65,9 +56,7 @@ def test_an_unknown_state_is_reported_rather_than_guessed():
     assert "known states" in rules([OTHER] * 10)
 
 
-# ---------------------------------------------------------------------------
 # Segments and the green timeline
-# ---------------------------------------------------------------------------
 def test_segments_are_the_runs_of_one_state():
     segments = signal_segments(sequence((NS_G, 15), (NS_Y, 3), (RED, 2)))
     assert [s["code"] for s in segments] == [NS_G, NS_Y, RED]
@@ -90,9 +79,7 @@ def test_a_green_cut_off_by_the_end_of_the_run_is_marked_unfinished():
     assert timeline[-1]["completed"] is False
 
 
-# ---------------------------------------------------------------------------
 # What a clean run looks like
-# ---------------------------------------------------------------------------
 def test_a_correct_run_passes_every_rule():
     report = audit_signal(good_run(), PROFILE, YELLOW, CLEAR)
     assert report["compliant"] is True
@@ -120,9 +107,7 @@ def test_red_is_measured_as_a_driver_experiences_it():
     assert report["longest_red"]["EW"] == pytest.approx(29.0)
 
 
-# ---------------------------------------------------------------------------
 # Every rule must be able to fail
-# ---------------------------------------------------------------------------
 def test_a_green_below_the_minimum_is_caught():
     codes = sequence((NS_G, 10), (NS_Y, 3), (RED, 2),
                      (EW_G, 15), (EW_Y, 3), (RED, 2), (NS_G, 15))
@@ -171,9 +156,7 @@ def test_a_clean_report_states_what_it_checked():
     assert report["yellow"] == YELLOW and report["all_red"] == CLEAR
 
 
-# ---------------------------------------------------------------------------
 # The recorder itself
-# ---------------------------------------------------------------------------
 class FakeLane:
     def __init__(self, halting, present):
         self._halting, self._present = halting, present

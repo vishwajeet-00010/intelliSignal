@@ -8,26 +8,20 @@ end-to-end test at the bottom does run SUMO, on a deliberately small
 workload, to check the pieces fit together.
 """
 
-import json
 import os
-import sys
-import threading
 import time
 
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from custom_traffic.resolver import resolve, workload_from_scenario  # noqa: E402
-from custom_traffic.spec import CustomSpec                           # noqa: E402
-from rl.phase_action import (DEFAULT_DURATIONS, PHASE_EW,            # noqa: E402
-                             PHASE_NS, PhaseDurationController)
-from simulation import hybrid, hybrid_job                            # noqa: E402
-from simulation.hybrid import (FixedPlan, HybridDecision,            # noqa: E402
+from custom_traffic.resolver import resolve
+from custom_traffic.spec import CustomSpec
+from rl.phase_action import (DEFAULT_DURATIONS, PhaseDurationController)
+from simulation import hybrid, hybrid_job
+from simulation.hybrid import (FixedPlan, HybridDecision,
                                HybridLimits, RunMetrics, SELECTED_DQN,
                                SELECTED_FIXED, judge, load_decision,
-                               save_decision, tune_fixed_plan)
-from utils.scenario_builder import ALL_RED, EW_YELLOW, NS_YELLOW     # noqa: E402
+                               save_decision)
+from utils.scenario_builder import ALL_RED, EW_YELLOW, NS_YELLOW
 
 
 def metrics(controller, wait, completed=190, pending=0, requested=200,
@@ -67,9 +61,7 @@ def small_workload(duration=300.0, seed=6101):
     return resolution.workload
 
 
-# ===========================================================================
 # The decision rule
-# ===========================================================================
 def test_the_dqn_is_selected_only_when_it_wins_on_all_three_counts():
     ok, reason = judge([metrics("dqn", 5.0, completed=190)],
                        [metrics("fixed", 8.0, completed=188)])
@@ -110,9 +102,7 @@ def test_mismatched_seed_counts_are_refused():
     assert "same seeds" in reason
 
 
-# ===========================================================================
 # Limits
-# ===========================================================================
 def test_the_three_limits_have_the_documented_defaults():
     limits = HybridLimits()
     assert limits.wall_clock_s == 300.0      # 5 minutes
@@ -127,9 +117,7 @@ def test_an_impossible_limit_is_refused(kwargs):
         HybridLimits(**kwargs).validate()
 
 
-# ===========================================================================
 # Safe transitions
-# ===========================================================================
 def test_a_green_never_becomes_the_other_green_without_a_clearance():
     """Whichever controller is in force, the yellow is not skippable."""
     controller = PhaseDurationController(durations=DEFAULT_DURATIONS,
@@ -152,9 +140,7 @@ def test_the_controller_in_force_changes_only_at_a_phase_boundary():
     assert controller.phase != before, "the phase changes once, at the end"
 
 
-# ===========================================================================
 # The job: selection, fallback, timeout, cancellation
-# ===========================================================================
 class FakeAgent:
     durations = list(DEFAULT_DURATIONS)
     observation_contract = {}
@@ -328,9 +314,7 @@ def test_cancelling_stops_the_job_and_marks_the_decision(staged, monkeypatch):
     assert job.state == "cancelled"
 
 
-# ===========================================================================
 # One job per workload
-# ===========================================================================
 def test_pressing_run_twice_does_not_start_a_second_worker(staged,
                                                            monkeypatch):
     monkeypatch.setattr(hybrid_job.HybridJob, "_existing_agent",
@@ -352,9 +336,7 @@ def test_cancelling_an_unknown_job_is_not_an_error():
     assert hybrid_job.cancel_job("nothing-here") is False
 
 
-# ===========================================================================
 # Remembering a decision
-# ===========================================================================
 def test_a_decision_is_reused_only_for_the_same_workload(tmp_path,
                                                          monkeypatch):
     monkeypatch.setattr(hybrid, "HYBRID_DIR", str(tmp_path))
@@ -384,9 +366,7 @@ def test_a_decision_reports_an_unfinished_search_rather_than_a_number():
         "time limit" in decision.headline()
 
 
-# ===========================================================================
 # End to end, with SUMO
-# ===========================================================================
 @pytest.mark.parametrize("duration", [240.0])
 def test_a_real_short_search_produces_a_defensible_decision(duration,
                                                             tmp_path,
@@ -417,9 +397,7 @@ def test_a_real_short_search_produces_a_defensible_decision(duration,
         assert not decision.validation_complete
 
 
-# ===========================================================================
 # Hybrid decides the way the rest of the project does
-# ===========================================================================
 def test_the_judge_decides_on_delay_not_on_waiting():
     """The measure the trainer selects on and the promoter gates on.
 
@@ -547,9 +525,7 @@ def test_a_vehicle_that_never_entered_is_charged_from_its_own_second():
     assert named["mean_total_delay_per_requested"] >         assumed["mean_total_delay_per_requested"]
 
 
-# ===========================================================================
 # The clock
-# ===========================================================================
 # A successful search reported "300 s of 300 s used" and "0 s" left while
 # the decision beside it said the search took 83 s. `elapsed_s` was
 # `time.time() - started_at` with no end stamp, so it measured how long

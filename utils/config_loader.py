@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 1
-config_loader.py
-
-Loads and validates a scenario configuration (YAML) from the config/ folder.
+"""Loads and validates a scenario configuration (YAML) from the config/ folder.
 
 Every tunable value of the simulation (duration, signal timings, traffic
 demand, vehicle parameters) lives in one YAML file per scenario so that no

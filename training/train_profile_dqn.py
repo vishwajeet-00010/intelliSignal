@@ -63,7 +63,6 @@ HISTORY_COLUMNS = ["episode", "workload", "total_reward", "decisions",
                    "compliant", "sumo_seed", "wall_clock_s"]
 
 
-# ---------------------------------------------------------------------------
 def build_extractor(profile) -> PhaseStateExtractor:
     """Scales wide enough for the declared training range, softly saturated.
 
@@ -81,7 +80,6 @@ def build_extractor(profile) -> PhaseStateExtractor:
     )
 
 
-# ---------------------------------------------------------------------------
 def train_episode(env, agent, schedule, global_step: int, seed: int,
                   n_step: int = 2, masked: bool = False) -> Dict[str, Any]:
     """One episode on whatever workload the environment currently holds.
@@ -153,7 +151,6 @@ def train_episode(env, agent, schedule, global_step: int, seed: int,
     }
 
 
-# ---------------------------------------------------------------------------
 def validate(agent, profile, workloads, seeds, extractor,
              candidate: str = "A", extension: float = 3.0) -> Dict[str, Any]:
     """Greedy rollouts on the validation split, measured by the harness."""
@@ -180,7 +177,6 @@ def validate(agent, profile, workloads, seeds, extractor,
     return summary
 
 
-# ---------------------------------------------------------------------------
 def train(candidate: str = "A", extension: float = 3.0,
           profile_name: str = "standard", episodes: int = 120,
           seed: int = 42, out_dir: str = "output/profile_dqn",
@@ -406,7 +402,6 @@ def train(candidate: str = "A", extension: float = 3.0,
     return result
 
 
-# ---------------------------------------------------------------------------
 def _write_history(history, path):
     import csv
     with open(path, "w", newline="", encoding="utf-8") as handle:
@@ -423,7 +418,6 @@ def _write_json(payload, path):
     return path
 
 
-# ---------------------------------------------------------------------------
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", default="A", choices=["A", "B"],

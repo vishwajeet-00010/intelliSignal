@@ -1,27 +1,4 @@
-"""
-IntelliSignal
-dashboard/ui.py
-
-The look of the dashboard, and the small pieces every page is built from.
-
-One stylesheet, one set of colours, one way of showing a number. A page
-asks for a metric tile or a verdict and gets the same thing everywhere,
-so the interface reads as one instrument rather than six screens that
-happen to be in the same app.
-
-Three rules are enforced here rather than left to each page:
-
-  * **A number is never shown without its unit and its meaning.** Every
-    tile takes a help string, and the ones that matter are written out in
-    `METRIC_HELP` so that the same metric is explained the same way on
-    every page.
-  * **Good and bad have fixed colours.** Lower delay is better, so an
-    improvement is green whether it appears as a percentage, a bar or a
-    sentence.
-  * **Nothing claims more than it measured.** `verdict` renders the three
-    states - confirmed, unverified, failed - and refuses to show a plain
-    tick for something that was not checked.
-"""
+"""Shared Streamlit styles and display helpers."""
 
 from __future__ import annotations
 
@@ -29,9 +6,7 @@ from typing import Any, Dict, Optional, Sequence
 
 import streamlit as st
 
-# ---------------------------------------------------------------------------
 # Colour
-# ---------------------------------------------------------------------------
 INK = "#10151c"
 MUTED = "#5b6775"
 FAINT = "#8b97a5"
@@ -65,7 +40,6 @@ VEHICLE_COLORS = {"motorcycle": "#e0923c", "car": "#3d7bbf",
                   "auto": "#49a66f", "bus": "#b5484a"}
 
 
-# ---------------------------------------------------------------------------
 METRIC_HELP = {
     "delay_per_requested": (
         "Total delay per requested vehicle, in seconds. Time lost on the "
@@ -94,7 +68,6 @@ METRIC_HELP = {
 }
 
 
-# ---------------------------------------------------------------------------
 def inject_css() -> None:
     """The one stylesheet. Called once per page render."""
     st.markdown(
@@ -216,7 +189,6 @@ def inject_css() -> None:
         unsafe_allow_html=True)
 
 
-# ---------------------------------------------------------------------------
 def esc(text: Any) -> str:
     """Markup-safe text. Everything user-supplied goes through this."""
     return (str(text).replace("&", "&amp;").replace("<", "&lt;")
@@ -281,7 +253,6 @@ def fmt(value: Any, digits: int = 2, dash: str = "--") -> str:
     return "{:,.{}f}".format(number, digits)
 
 
-# ---------------------------------------------------------------------------
 def tile(label: str, value: Any, unit: str = "", note_text: str = "",
          tone: str = "", digits: int = 2) -> str:
     """Markup for one metric tile."""
@@ -341,7 +312,6 @@ def footnote(text: str) -> None:
                 unsafe_allow_html=True)
 
 
-# ---------------------------------------------------------------------------
 def change_badge(change_percent: Optional[float], lower_is_better: bool = True
                  ) -> str:
     """A signed change, coloured by whether it is an improvement."""

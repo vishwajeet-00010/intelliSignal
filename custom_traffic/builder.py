@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-custom_traffic/builder.py
-
-Writes the SUMO input files for a resolved custom workload.
+"""Writes the SUMO input files for a resolved custom workload.
 
 It reuses the Stage 1 `build_tls` and `build_sumocfg` unchanged, so a custom
 run gets exactly the same signal program format and the same simulation
@@ -34,7 +30,7 @@ from typing import Any, Dict, List
 
 from custom_traffic.fleet import get_fleet, vtype_id as fleet_vtype_id, vtype_xml
 from custom_traffic.network import route_edges, route_id
-from custom_traffic.workload import ResolvedWorkload, mps_speed
+from custom_traffic.workload import ResolvedWorkload
 from utils.config_loader import load_config
 from utils.scenario_builder import (NETWORK_FILE, ROUTES_DIR,
                                     build_sumocfg, build_tls)
@@ -54,7 +50,6 @@ def scenario_name(workload: ResolvedWorkload, tag: str = "") -> str:
     return "{}{}{}".format(CUSTOM_PREFIX, workload.workload_id, tag)
 
 
-# ---------------------------------------------------------------------------
 def _speed_suffix(speed_kmh: float) -> str:
     return "_{:.0f}".format(round(float(speed_kmh)))
 
@@ -67,7 +62,6 @@ def vtype_id(speed_kmh: float) -> str:
 def build_route_file(workload: ResolvedWorkload, name: str) -> str:
     """Write the explicit vehicle list and return the file path."""
     os.makedirs(ROUTES_DIR, exist_ok=True)
-    veh = workload.vehicle_type
 
     lines: List[str] = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -123,7 +117,6 @@ def build_route_file(workload: ResolvedWorkload, name: str) -> str:
     return path
 
 
-# ---------------------------------------------------------------------------
 def workload_config(workload: ResolvedWorkload, name: str,
                     signal: Dict[str, float] = None,
                     duration: float = None) -> Dict[str, Any]:
@@ -168,7 +161,6 @@ def build_workload(workload: ResolvedWorkload, tag: str = "",
             "sumocfg": sumocfg, "name": name, "config": config}
 
 
-# ---------------------------------------------------------------------------
 def cleanup_workload_inputs(workload: ResolvedWorkload = None,
                             tag: str = "", prefix: bool = False) -> int:
     """Delete generated SUMO inputs. Returns how many files were removed.

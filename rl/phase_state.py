@@ -1,18 +1,4 @@
-"""
-IntelliSignal
-rl/phase_state.py
-
-WHAT THE AGENT SEES when it is choosing a green duration.
-
-The Stage 2 observation lists the four approaches in a fixed compass order
-(north, east, south, west) and adds a flag saying which pair currently has
-green. That works, but it makes the network learn the same thing twice: the
-rule "give more time to the direction with the longer queue" has to be
-learned once for north-south greens and again, with the inputs permuted, for
-east-west greens.
-
-Here the observation is written from the point of view of the green that is
-about to be served, so that rule is one rule:
+"""Observation relative to the direction receiving green.
 
     index  name                meaning
     -----  ------------------  -------------------------------------------
@@ -163,7 +149,6 @@ class PhaseStateExtractor:
             if value <= 0:
                 raise ValueError("{} must be positive".format(name))
 
-    # ------------------------------------------------------------------
     def _scale(self, value: float, scale: float) -> float:
         """Squeeze an unbounded reading into [0, 1).
 
@@ -182,7 +167,6 @@ class PhaseStateExtractor:
                 if self.saturation == SATURATION_SOFT
                 else OBSERVATION_VERSION_CLIP)
 
-    # ------------------------------------------------------------------
     def subscribe(self, conn) -> None:
         """Ask SUMO to push the eight lanes' readings once per step.
 
@@ -202,7 +186,6 @@ class PhaseStateExtractor:
                 conn.lane.subscribe(lane, self._subscription_vars)
         self._subscribed = True
 
-    # ------------------------------------------------------------------
     def raw(self, conn) -> Dict[str, Any]:
         """Unnormalised readings, per approach and per direction."""
         per_approach_queue: Dict[str, float] = {}
@@ -242,7 +225,6 @@ class PhaseStateExtractor:
             out["vehicles"][phase] = sum(per_approach_vehicles[a] for a in approaches)
         return out
 
-    # ------------------------------------------------------------------
     def observe(self, raw: Dict[str, Any], phase: int,
                 last_served_green: float,
                 last_other_green: float) -> np.ndarray:
@@ -271,12 +253,10 @@ class PhaseStateExtractor:
         observation = np.asarray(values, dtype=np.float32)
         return np.clip(observation, 0.0, 1.0, dtype=np.float32)
 
-    # ------------------------------------------------------------------
     @staticmethod
     def zeros() -> np.ndarray:
         return np.zeros(OBSERVATION_SIZE, dtype=np.float32)
 
-    # ------------------------------------------------------------------
     def contract(self) -> Dict[str, float]:
         """The normalisation constants, stored with every checkpoint.
 
@@ -295,14 +275,12 @@ class PhaseStateExtractor:
             "max_green_seconds": self.max_green,
         }
 
-    # ------------------------------------------------------------------
     @staticmethod
     def describe(observation: np.ndarray) -> str:
         return ", ".join("{}={:.3f}".format(name, value)
                          for name, value in zip(OBSERVATION_LABELS, observation))
 
 
-# ---------------------------------------------------------------------------
 KNOWN_CONTRACT_KEYS = ("max_queue_per_direction", "max_waiting_per_direction",
                        "max_vehicles_per_direction", "max_queue_per_approach",
                        "max_green_seconds")

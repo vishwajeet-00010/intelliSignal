@@ -1,11 +1,4 @@
-"""
-IntelliSignal - Stage 2
-rl/state.py
-
-Defines WHAT THE AGENT SEES.
-
-The observation is a 10-number vector. It is deliberately small and
-deliberately readable: every entry can be pointed at and explained.
+"""Normalized observations for the keep/switch controller.
 
     index  name             meaning
     -----  ---------------  ------------------------------------------------
@@ -83,7 +76,6 @@ class StateExtractor:
         if self.phase_elapsed_scale <= 0:
             raise ValueError("phase_elapsed_scale must be positive")
 
-    # ------------------------------------------------------------------
     def raw(self, conn) -> Dict[str, Any]:
         """Read the unnormalised traffic state from a live SUMO connection.
 
@@ -102,7 +94,6 @@ class StateExtractor:
                 conn.lane.getWaitingTime(lane) for lane in lanes)
         return {"queues": queues, "waiting": waiting}
 
-    # ------------------------------------------------------------------
     def observe(self, raw: Dict[str, Any], phase_index: int,
                 green_elapsed: float) -> np.ndarray:
         """Turn a raw reading into the normalised 10-number observation."""
@@ -119,13 +110,11 @@ class StateExtractor:
         # when a queue or a delay is larger than the normalisation constant.
         return np.clip(observation, 0.0, 1.0, dtype=np.float32)
 
-    # ------------------------------------------------------------------
     @staticmethod
     def zeros() -> np.ndarray:
         """An all-zero observation, used before SUMO has been stepped."""
         return np.zeros(OBSERVATION_SIZE, dtype=np.float32)
 
-    # ------------------------------------------------------------------
     @staticmethod
     def describe(observation: np.ndarray) -> str:
         """One readable line per observation - used by the manual demo."""

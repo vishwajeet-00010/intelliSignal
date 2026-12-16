@@ -1,20 +1,4 @@
-"""
-IntelliSignal
-dashboard/state.py
-
-What the dashboard remembers between clicks.
-
-Streamlit re-runs the whole script on every interaction, so anything that
-must survive a click lives in `st.session_state`. Keeping the keys and
-their defaults in one place means a page cannot invent a key that another
-page then fails to find, and `reset_traffic` can clear everything that
-belonged to the previous traffic in one call - which is what stops a run
-measured on one pattern being shown beside the name of another.
-
-The workload itself is stored as its dictionary rather than the object,
-because Streamlit pickles session state between reruns and a plain dict
-reloads identically every time.
-"""
+"""Shared Streamlit state and workload resolution across dashboard pages."""
 
 from __future__ import annotations
 
@@ -27,7 +11,7 @@ from simulation.engine import OPERATING_PROFILE
 #: Every key the dashboard uses, with the value it starts at.
 DEFAULTS: Dict[str, Any] = {
     "page": "Control room",
-    # --- the traffic -------------------------------------------------
+    # the traffic
     "traffic_kind": "preset",          # preset | custom | counted
     "preset": "typical",
     "duration_s": 900.0,
@@ -39,12 +23,12 @@ DEFAULTS: Dict[str, Any] = {
     "custom_regen_token": 0,           # bumped to redraw the generated values
     "counted_csv": "",                 # a traffic count, as uploaded
     "counted_seed": 1,                 # which reading of those counts
-    # --- the controller ----------------------------------------------
+    # the controller
     "controller": "dqn",
     "plan_ns": None,                   # None = use the configured plan
     "plan_ew": None,
     "compare_with": ["fixed_time", "actuated"],
-    # --- what is running or has run ----------------------------------
+    # what is running or has run
     "job_key": "",
     "compare_job_key": "",
     "hybrid_workload_id": "",
@@ -53,14 +37,7 @@ DEFAULTS: Dict[str, Any] = {
 }
 
 
-#: Keys whose widget lives on ONE page rather than in the sidebar.
-#:
-#: Streamlit keeps a widget's value only while that widget is on screen.
-#: Leave the page and the widget is gone, so its key is dropped and the
-#: next `init()` puts the default back - which showed as choosing
-#: Reading 2 on the Traffic page, walking to the Control room, and
-#: silently running Reading 1. Re-assigning each key on every run is
-#: what keeps it alive, and these are the ones that need it.
+# Preserve these widget values when navigating away from Traffic.
 PAGE_ONLY = ("duration_s", "seed", "counted_seed")
 
 
@@ -96,7 +73,6 @@ def reset_traffic() -> None:
         st.session_state[key] = DEFAULTS[key]
 
 
-# ---------------------------------------------------------------------------
 def current_workload():
     """The traffic the whole dashboard is working on right now.
 

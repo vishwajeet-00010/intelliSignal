@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-simulation/custom_runs.py
-
-Running a custom workload under one controller, and saving it so the
+"""Running a custom workload under one controller, and saving it so the
 dashboard can replay it later.
 
 This is the one place a custom run is produced, for every control mode, so
@@ -24,13 +20,8 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
 
 from custom_traffic.builder import build_workload, cleanup_workload_inputs
 from custom_traffic.workload import ResolvedWorkload
@@ -38,11 +29,11 @@ from simulation.hybrid import FixedPlan, configured_plan_for
 from simulation.run_simulation import prepare_sumo_imports, sumo_binary
 from utils.metrics import MetricsCollector
 from utils.sumo_launch import start_sumo
+from utils.config_loader import PROJECT_ROOT
 
 CUSTOM_RESULTS_DIR = os.path.join(PROJECT_ROOT, "results", "custom_runs")
 
 
-# ---------------------------------------------------------------------------
 def _accounting(summary: Dict[str, Any], requested: int) -> Dict[str, Any]:
     entered = int(summary.get("vehicles_departed", summary.get("vehicles", 0)))
     completed = int(summary.get("throughput", 0))
@@ -54,13 +45,11 @@ def _accounting(summary: Dict[str, Any], requested: int) -> Dict[str, Any]:
     return summary
 
 
-# ---------------------------------------------------------------------------
 def run_fixed(workload: ResolvedWorkload, plan: Optional[FixedPlan] = None,
               seed: Optional[int] = None, use_gui: bool = False,
               tag: str = "_run"):
     """One fixed-time run of the workload, through SUMO's own TLS program."""
     prepare_sumo_imports()
-    import traci
 
     plan = plan or configured_plan_for(workload)
     seed = int(seed if seed is not None else workload.seed)
@@ -97,7 +86,6 @@ def run_fixed(workload: ResolvedWorkload, plan: Optional[FixedPlan] = None,
     return summary, collector.timeseries
 
 
-# ---------------------------------------------------------------------------
 def run_dqn(workload: ResolvedWorkload, agent, seed: Optional[int] = None,
             tag: str = "_rundqn", profile: Optional[str] = None):
     """One greedy run of a trained policy on the workload.
@@ -122,7 +110,6 @@ def run_dqn(workload: ResolvedWorkload, agent, seed: Optional[int] = None,
     return summary, rollout.timeseries, greens
 
 
-# ---------------------------------------------------------------------------
 def save_custom_run(workload: ResolvedWorkload, summary: Dict[str, Any],
                     timeseries, decisions=None,
                     directory: str = CUSTOM_RESULTS_DIR) -> Dict[str, str]:
@@ -165,7 +152,6 @@ def save_custom_run(workload: ResolvedWorkload, summary: Dict[str, Any],
             "decisions": decisions_path, "meta": meta_path}
 
 
-# ---------------------------------------------------------------------------
 def saved_custom_runs(directory: str = CUSTOM_RESULTS_DIR
                       ) -> List[Dict[str, Any]]:
     """Every saved custom run, newest first, for the replay list."""

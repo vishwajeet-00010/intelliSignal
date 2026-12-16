@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 1
-capture_screenshots.py
-
-Captures real screenshots of the running SUMO simulation for the progress
+"""Captures real screenshots of the running SUMO simulation for the progress
 presentation.
 
 Every image is produced by sumo-gui itself, through the TraCI gui.screenshot
@@ -58,7 +54,6 @@ NS_LANES = ["N2C_0", "N2C_1", "S2C_0", "S2C_1"]
 NETWORK_SPAN = 400.0
 
 
-# --------------------------------------------------------------------------
 def _raw_screenshot(traci, path: str) -> bool:
     """Ask sumo-gui for a screenshot; SUMO writes it on the next step."""
     traci.gui.screenshot(VIEW, path)
@@ -91,7 +86,6 @@ class ViewFitter:
         self.px_per_m = None
         self.image_size = None
 
-    # ------------------------------------------------------------------
     # How much of the shorter image side the network should fill.
     TARGET_FILL = 0.85
 
@@ -152,7 +146,6 @@ class ViewFitter:
             return True
         return False
 
-    # ------------------------------------------------------------------
     @staticmethod
     def _content_bbox(path: str):
         """Bounding box of everything that is not background in `path`."""
@@ -175,7 +168,6 @@ class ViewFitter:
             return None, (width, height)
         return (min(xs), min(ys), max(xs), max(ys)), (width, height)
 
-    # ------------------------------------------------------------------
     def save(self, traci, filename: str, world_half: float = None) -> str:
         """Take a screenshot and crop it. `world_half` = metres around the
         intersection; None means "show the whole network"."""
@@ -210,7 +202,6 @@ class ViewFitter:
         return target
 
 
-# --------------------------------------------------------------------------
 def _ns_queue(traci) -> int:
     return sum(traci.lane.getLastStepHaltingNumber(lane) for lane in NS_LANES)
 
@@ -285,7 +276,6 @@ def _run_and_capture(scenario: str, shots: list, window_size: str,
     return created
 
 
-# --------------------------------------------------------------------------
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Capture real SUMO screenshots for the Stage 1 presentation.")

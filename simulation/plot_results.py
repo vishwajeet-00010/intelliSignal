@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 1
-plot_results.py
-
-Creates the Stage 1 result graphs.
+"""Creates the Stage 1 result graphs.
 
 Every number plotted here is read from the CSV files in results/csv/, which
 are written by run_simulation.py directly from the SUMO simulation. No value
@@ -42,7 +38,6 @@ INK_MUTED = "#6b7075"
 GRID = "#dcdedf"
 
 
-# --------------------------------------------------------------------------
 def load_summary() -> pd.DataFrame:
     """Read every <scenario>_results.csv that exists into one DataFrame."""
     frames = []
@@ -187,7 +182,6 @@ def summary_panel(df: pd.DataFrame, out_dir: str = None) -> str:
     return path
 
 
-# --------------------------------------------------------------------------
 def generate_plots(out_dir: str = None) -> list:
     """Create every Stage 1 graph from the CSV results. Returns the paths.
 

@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-custom_traffic/resolver.py
-
-Turns a partly-filled form into a workload that can actually be run.
+"""Turns a partly-filled form into a workload that can actually be run.
 
 The rules, in the order they are applied:
 
@@ -32,7 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from custom_traffic.network import (LANE_SPEED_KMH, LANES_PER_APPROACH,
-                                    MOVEMENT_ORDER, movements_for_lane)
+                                    movements_for_lane)
 from custom_traffic.spec import (CustomSpec, LaneInput, TURNS_AS_COUNTS,
                                  TURNS_AS_PERCENT)
 from custom_traffic.workload import (FROM_AUTO, FROM_DERIVED, FROM_USER,
@@ -88,7 +84,6 @@ class Resolution:
         return [issue for issue in self.issues if not issue.is_error]
 
 
-# ---------------------------------------------------------------------------
 def _stream(seed: int, key: str) -> random.Random:
     """A generator that depends on the seed and the lane, nothing else.
 
@@ -139,7 +134,6 @@ def _default_lane_count(config: Dict[str, Any], approach: str,
     return max(int(round(jittered)), 1)
 
 
-# ---------------------------------------------------------------------------
 def resolve(spec: CustomSpec,
             regenerate_token: int = 0) -> Resolution:
     """Resolve `spec` into a runnable workload, or report what is wrong.
@@ -215,7 +209,6 @@ def resolve(spec: CustomSpec,
     return Resolution(workload, issues)
 
 
-# ---------------------------------------------------------------------------
 def _resolve_lane(entry: LaneInput, config: Dict[str, Any], duration: float,
                   base_speed_kmh: float, seed: int
                   ) -> Tuple[ResolvedLane, List[Issue]]:
@@ -226,7 +219,7 @@ def _resolve_lane(entry: LaneInput, config: Dict[str, Any], duration: float,
     allowed = movements_for_lane(entry.lane)
     rng = _stream(seed, key)
 
-    # --- a lane the user did not select carries no traffic ----------------
+    # a lane the user did not select carries no traffic
     if not entry.enabled:
         return ResolvedLane(
             approach=entry.approach, lane=entry.lane, enabled=False,
@@ -239,7 +232,7 @@ def _resolve_lane(entry: LaneInput, config: Dict[str, Any], duration: float,
 
     stated_turns = entry.stated_turns()
 
-    # --- vehicle count ----------------------------------------------------
+    # vehicle count
     count: Optional[int] = None
     if entry.count is not None:
         if entry.count < 0:
@@ -274,7 +267,7 @@ def _resolve_lane(entry: LaneInput, config: Dict[str, Any], duration: float,
     if count is None:
         count = 0
 
-    # --- arrival window ---------------------------------------------------
+    # arrival window
     start = entry.window_start_s
     end = entry.window_end_s
     if start is None and end is None:
@@ -300,7 +293,7 @@ def _resolve_lane(entry: LaneInput, config: Dict[str, Any], duration: float,
                       "{:.0f} s long. Shorten the window or lengthen the run."
             .format(end, duration), key))
 
-    # --- desired speed ----------------------------------------------------
+    # desired speed
     if entry.speed_kmh is not None:
         speed = float(entry.speed_kmh)
         provenance["speed"] = FROM_USER
@@ -318,13 +311,13 @@ def _resolve_lane(entry: LaneInput, config: Dict[str, Any], duration: float,
                      "vehicles will travel at the limit."
             .format(speed, LANE_SPEED_KMH), key, severity="warning"))
 
-    # --- turning movements ------------------------------------------------
+    # turning movements
     turns, turn_issues = _resolve_turns(entry, count, config, allowed, key)
     issues.extend(turn_issues)
     provenance["turns"] = (FROM_USER if len(stated_turns) == len(allowed)
                            else FROM_DERIVED if stated_turns else FROM_AUTO)
 
-    # --- a note when the lane is asked for more than it can take ----------
+    # a note when the lane is asked for more than it can take
     window = max(end - start, 0.0)
     if count > 0 and window > 0:
         rate = count * 3600.0 / window
@@ -345,7 +338,6 @@ def _resolve_lane(entry: LaneInput, config: Dict[str, Any], duration: float,
     ), issues
 
 
-# ---------------------------------------------------------------------------
 def _resolve_turns(entry: LaneInput, count: int, config: Dict[str, Any],
                    allowed: Tuple[str, ...], key: str
                    ) -> Tuple[Dict[str, int], List[Issue]]:
@@ -381,7 +373,7 @@ def _resolve_turns(entry: LaneInput, count: int, config: Dict[str, Any],
         turns.update({m: int(v) for m, v in assigned.items()})
         return turns, issues
 
-    # --- exact counts -----------------------------------------------------
+    # exact counts
     stated_total = int(sum(stated.values()))
     missing = [m for m in allowed if m not in stated]
 
@@ -411,7 +403,6 @@ def _resolve_turns(entry: LaneInput, count: int, config: Dict[str, Any],
     return turns, issues
 
 
-# ---------------------------------------------------------------------------
 def _build_vehicle_list(lanes: List[ResolvedLane], step_length: float,
                         traffic_model: str = "generic") -> List[Vehicle]:
     """Expand the lane totals into one entry per vehicle.
@@ -477,7 +468,6 @@ def _interleave(turns: Dict[str, int]) -> List[str]:
     return order
 
 
-# ---------------------------------------------------------------------------
 def workload_from_scenario(scenario: str, duration_s: Optional[float] = None,
                            seed: int = 6101) -> "ResolvedWorkload":
     """Re-express a built-in scenario's demand as an explicit vehicle list.

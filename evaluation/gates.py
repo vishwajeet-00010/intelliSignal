@@ -1,39 +1,7 @@
-"""
-IntelliSignal
-evaluation/gates.py
+"""Measure phase switches against opportunities allowed by signal timing.
 
-Shared, testable definitions for the quantitative gates used in experiment
-reports.
-
-Why this module exists
-----------------------
-Experiment reports repeatedly need to answer "is the learned policy actually
-state-dependent, or has it collapsed into a fixed rhythm?".  The natural
-summary is how often the controller switches phase, expressed as a fraction of
-how often it *could* switch.
-
-`output/dqn_retraining_20261120/build_report.py` computed that fraction as
-
-    switch_count / decisions
-
-and passed the gate when the value was below 0.90.  That test can never fail.
-A switch leaves the new green with
-
-    green_elapsed = decision_interval - yellow_time - all_red_time
-
-seconds already served (see `rl/action.py::ActionController.commit`).  With the
-project's settings that is 5 - 4 - 0 = 1 s, which is below `min_green`, so the
-very next decision is refused by `ActionController.resolve`.  A switch is
-therefore possible on at most every second decision and the ratio is bounded
-above by 0.5.  The gate reported PASS for policies that were in fact switching
-on 95-99% of the opportunities available to them.
-
-The correct denominator is the number of switches the safety layer would allow
-a maximally impatient controller to make.  `max_possible_switches` computes it
-from the timing settings rather than assuming a constant, so the figure stays
-correct if the cadence changes.
-
-Nothing here reads a file or runs a simulation, which keeps it unit-testable.
+The minimum green can block the next decision after a switch, so the number
+of decisions alone overstates how often the controller could switch.
 """
 
 from __future__ import annotations
@@ -51,7 +19,6 @@ DEFAULT_MIN_GREEN = 5.0
 SWITCH_SATURATION_THRESHOLD = 0.90
 
 
-# ---------------------------------------------------------------------------
 def decisions_blocked_after_switch(decision_interval: float,
                                    yellow_time: float,
                                    all_red_time: float,
@@ -76,7 +43,6 @@ def decisions_blocked_after_switch(decision_interval: float,
     return blocked
 
 
-# ---------------------------------------------------------------------------
 def max_possible_switches(decisions: float,
                           decision_interval: float = DEFAULT_DECISION_INTERVAL,
                           yellow_time: float = DEFAULT_YELLOW_TIME,
@@ -100,7 +66,6 @@ def max_possible_switches(decisions: float,
     return count / (1.0 + blocked)
 
 
-# ---------------------------------------------------------------------------
 def switch_saturation(switch_count: float, decisions: float,
                       decision_interval: float = DEFAULT_DECISION_INTERVAL,
                       yellow_time: float = DEFAULT_YELLOW_TIME,
@@ -118,7 +83,6 @@ def switch_saturation(switch_count: float, decisions: float,
     return float(switch_count) / ceiling
 
 
-# ---------------------------------------------------------------------------
 def timings_from_row(row: Dict[str, Any],
                      fallback: Optional[Dict[str, float]] = None) -> Dict[str, float]:
     """Read the timing settings a result row carries, falling back to defaults.
@@ -142,7 +106,6 @@ def timings_from_row(row: Dict[str, Any],
     return defaults
 
 
-# ---------------------------------------------------------------------------
 def switch_saturation_for_rows(rows: Iterable[Dict[str, Any]],
                                fallback: Optional[Dict[str, float]] = None) -> float:
     """Mean switch saturation over result rows, each using its own timings."""
@@ -156,7 +119,6 @@ def switch_saturation_for_rows(rows: Iterable[Dict[str, Any]],
     return sum(values) / len(values)
 
 
-# ---------------------------------------------------------------------------
 def switch_saturation_gate(rows: Iterable[Dict[str, Any]],
                            threshold: float = SWITCH_SATURATION_THRESHOLD,
                            fallback: Optional[Dict[str, float]] = None) -> Dict[str, Any]:

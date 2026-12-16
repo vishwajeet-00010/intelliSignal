@@ -42,7 +42,6 @@ def check(name: str):
     return wrap
 
 
-# ===========================================================================
 @check("every controller obeys the 15-30 s rule in real SUMO")
 def controllers_obey_the_profile():
     from simulation.engine import (CONTROLLER_ORDER, model_status,
@@ -267,7 +266,6 @@ QUICK = {"the audit is independent: it catches a signal that breaks the rules",
          "the dashboard starts and every page renders"}
 
 
-# ===========================================================================
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quick", action="store_true",

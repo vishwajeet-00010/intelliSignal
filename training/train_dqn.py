@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 3
-training/train_dqn.py
-
-TRAINS the Deep Q-Network against the existing Stage 2 environment.
+"""TRAINS the Deep Q-Network against the existing Stage 2 environment.
 
 Usage
 -----
@@ -96,7 +92,6 @@ HISTORY_COLUMNS = [
 ]
 
 
-# ===========================================================================
 def default_model_dir(scenario: str, seed: int) -> str:
     """Where this run's checkpoints go when --model-dir is not given."""
     if int(seed) == PRIMARY_SEED:
@@ -110,7 +105,6 @@ def history_path(scenario: str, seed: int, directory: str = None) -> str:
                         "dqn_{}_seed{}_training.csv".format(scenario, int(seed)))
 
 
-# ===========================================================================
 def train(scenario: str = "moderate", config: Optional[DQNConfig] = None,
           model_dir: Optional[str] = None, results_dir: Optional[str] = None,
           quiet: bool = False, progress_every: int = 1,
@@ -242,7 +236,7 @@ def train(scenario: str = "moderate", config: Optional[DQNConfig] = None,
             if stop_reason:
                 break
 
-        # --- final artefacts ------------------------------------------
+        # final artefacts
         final_path = agent.save(os.path.join(model_dir, "final.pt"),
                                 extra={"selection": "last episode"})
         csv_path = _write_history(history, history_path(scenario, seed, results_dir))
@@ -344,7 +338,6 @@ def train(scenario: str = "moderate", config: Optional[DQNConfig] = None,
         env.close()
 
 
-# ===========================================================================
 def _run_episode(env, agent, schedule, config, episode: int, episode_seed: int,
                  global_step: int, max_steps: int):
     """One episode: collect experience, learn from it, measure the traffic."""
@@ -434,7 +427,6 @@ def _run_episode(env, agent, schedule, config, episode: int, episode_seed: int,
     return row, global_step
 
 
-# ===========================================================================
 def _write_history(history: List[Dict[str, Any]], path: str) -> str:
     """Write the training history CSV. Called after every episode, so an
     interrupted run still leaves a usable record."""
@@ -502,9 +494,7 @@ def _write_json(value, path: str) -> str:
     return path
 
 
-# ===========================================================================
 # console output
-# ===========================================================================
 def _print_header(scenario, config, agent, env, steps_per_episode, schedule,
                   model_dir) -> None:
     print("=" * 74)
@@ -574,7 +564,6 @@ def _print_summary(summary) -> None:
     print("=" * 74)
 
 
-# ===========================================================================
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="IntelliSignal Stage 3 - train a DQN traffic-signal "

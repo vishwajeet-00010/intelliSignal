@@ -15,28 +15,22 @@ from the checkpoint, the environment is chosen from it, and a policy
 that does not fit is refused rather than quietly mis-run.
 """
 
-import os
-import sys
 
 import numpy as np
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from agents.phase_dqn_agent import PhaseDQNAgent                # noqa: E402
-from agents.phase_ensemble import (EnsembleError, PhaseEnsemble,  # noqa: E402
+from agents.phase_dqn_agent import PhaseDQNAgent
+from agents.phase_ensemble import (EnsembleError, PhaseEnsemble,
                                    load_policy)
-from rl.phase_extend_env import PhaseExtendEnv                  # noqa: E402
-from rl.phase_environment import PhaseDurationEnv               # noqa: E402
-from rl.phase_state import PhaseStateExtractor                  # noqa: E402
-from rl.policy_rollout import (ACTION_SPACE_EXTEND,             # noqa: E402
+from rl.phase_extend_env import PhaseExtendEnv
+from rl.phase_environment import PhaseDurationEnv
+from rl.phase_state import PhaseStateExtractor
+from rl.policy_rollout import (ACTION_SPACE_EXTEND,
                                ACTION_SPACE_MENU, PolicyMismatchError,
                                action_space_of, describe, extension_of,
                                greedy_rollout, ladder_of, make_env,
                                profile_of)
-from rl.timing_profile import get_profile                       # noqa: E402
+from rl.timing_profile import get_profile
 
 PROFILE = get_profile("standard")
 MENU = list(PROFILE.durations)
@@ -58,9 +52,7 @@ def extend_agent(seed=1, extension=3.0):
         action_space=ACTION_SPACE_EXTEND, extension=extension)
 
 
-# ---------------------------------------------------------------------------
 # Reading what a checkpoint is
-# ---------------------------------------------------------------------------
 def test_each_kind_reports_its_own_action_space():
     assert action_space_of(menu_agent()) == ACTION_SPACE_MENU
     assert action_space_of(extend_agent()) == ACTION_SPACE_EXTEND
@@ -107,9 +99,7 @@ def test_describe_says_what_the_controller_actually_does():
     assert story["greens"] == MENU
 
 
-# ---------------------------------------------------------------------------
 # Choosing the environment
-# ---------------------------------------------------------------------------
 def test_each_policy_gets_the_environment_its_actions_mean_something_in():
     extend = make_env(None, extend_agent(), profile=PROFILE, tag="_t1")
     try:
@@ -162,9 +152,7 @@ def test_a_lock_and_extend_model_is_refused_under_other_green_limits():
     assert "responsive" in str(error.value)
 
 
-# ---------------------------------------------------------------------------
 # A real rollout
-# ---------------------------------------------------------------------------
 @pytest.fixture(scope="module")
 def tiny_workload():
     from training.workload_library import build
@@ -218,9 +206,7 @@ def test_an_observer_watches_without_changing_the_run(tiny_workload):
     assert recorder.replay()["steps"] == 180
 
 
-# ---------------------------------------------------------------------------
 # Ensembles
-# ---------------------------------------------------------------------------
 def test_an_ensemble_averages_its_members():
     members = [menu_agent(seed=s) for s in (1, 2, 3)]
     ensemble = PhaseEnsemble(members)

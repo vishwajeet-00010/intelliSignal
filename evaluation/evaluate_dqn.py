@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 3
-evaluation/evaluate_dqn.py
-
-EVALUATES a trained DQN on the SUMO intersection. No learning happens here.
+"""EVALUATES a trained DQN on the SUMO intersection. No learning happens here.
 
 Usage
 -----
@@ -73,7 +69,6 @@ METRIC_LABELS = {
 }
 
 
-# ===========================================================================
 def resolve_model(scenario: str, model: Optional[str] = None) -> str:
     """The checkpoint to evaluate, or a clear refusal.
 
@@ -111,7 +106,6 @@ def reject_validation_overlap(agent, seeds: List[int],
             "only for a diagnostic.".format(sorted(overlapping_seeds)))
 
 
-# ===========================================================================
 def evaluate(scenario: str = "moderate", model: Optional[str] = None,
              seeds: List[int] = None, duration: Optional[float] = None,
              results_dir: Optional[str] = None, save: bool = True,
@@ -153,7 +147,7 @@ def evaluate(scenario: str = "moderate", model: Optional[str] = None,
             if paths["timeseries"]:
                 timeseries_paths.append(paths["timeseries"])
 
-    # --- evaluation must not have trained ---------------------------------
+    # evaluation must not have trained
     if agent.learn_steps != gradient_steps_before:
         raise RuntimeError(
             "The agent took {} gradient step(s) during evaluation. Evaluation "
@@ -186,9 +180,7 @@ def evaluate(scenario: str = "moderate", model: Optional[str] = None,
     return result
 
 
-# ===========================================================================
 # aggregation helpers - shared with compare_controllers.py
-# ===========================================================================
 def aggregate(rows: List[Dict[str, Any]], metrics: List[str] = None
               ) -> Dict[str, Dict[str, Optional[float]]]:
     """mean, sample standard deviation, min, max and n for each metric.
@@ -272,9 +264,7 @@ def format_mean_std(stats: Dict[str, Optional[float]], digits: int = 2) -> str:
     return "{:.{d}f} ± {:.{d}f}".format(mean, stats["std"], d=digits)
 
 
-# ===========================================================================
 # console output
-# ===========================================================================
 def _print_header(scenario, model_path, agent, seeds, duration) -> None:
     print("=" * 74)
     print("  IntelliSignal - Stage 3  |  DQN evaluation (greedy, no learning)")
@@ -323,7 +313,6 @@ def _print_aggregate(result) -> None:
     print("=" * 74)
 
 
-# ===========================================================================
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="IntelliSignal Stage 3 - evaluate a trained DQN greedily.")

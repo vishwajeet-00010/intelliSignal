@@ -1,15 +1,4 @@
-"""
-IntelliSignal
-dashboard/views/control_room.py
-
-The page the demonstration starts on: choose a controller, run it, and
-watch the junction it produced.
-
-Everything on this page comes from one run of `simulation/engine.py`, so
-the animation, the numbers, the decisions and the audit are all the same
-simulation. There is no separate "live view" that re-creates the traffic
-for the picture.
-"""
+"""Run a controller on the selected traffic and replay its decisions."""
 
 from __future__ import annotations
 
@@ -33,9 +22,6 @@ def _controller_choice(status: Dict[str, Any]) -> str:
 
     if state.get("controller") not in options:
         state.put("controller", "fixed_time")
-    # Keyed on the state it sets, so the widget and the value are one
-    # thing. Two keys for one choice means Streamlit keeps the widget's
-    # and silently ignores anything else that writes the state.
     choice = st.radio(
         "Controller", options, format_func=lambda key: labels[key],
         horizontal=True, key="controller",
@@ -83,7 +69,6 @@ def _plan_controls(workload) -> None:
                 st.rerun()
 
 
-# ---------------------------------------------------------------------------
 def render(ctx: Dict[str, Any]) -> None:
     workload = ctx["workload"]
     status = ctx["model_status"]
@@ -115,9 +100,6 @@ def render(ctx: Dict[str, Any]) -> None:
     if controller == "fixed_time":
         _plan_controls(workload)
 
-    # Why this controller cannot run, if it cannot. The slot stays on
-    # screen either way: hiding it would answer the user's question by
-    # removing it.
     blocked = ""
     if controller == "dqn" and not status.get("usable"):
         blocked = status.get("reason") or "No validated model is available."
@@ -126,14 +108,10 @@ def render(ctx: Dict[str, Any]) -> None:
                    "Compare page, will tune a fixed plan and test any model "
                    "against it rather than assume either.")
 
-    # --- start, or pick up, the job -----------------------------------
+    # start, or pick up, the job
     key = jobs.job_key(workload.workload_id, [controller], state.get("seed"))
     if run_clicked and blocked:
-        # Deliberately not `st.stop()`. Stopping the script here ended
-        # the page at this line, so pressing Run wiped the junction, the
-        # explanation and everything below it and left a blank panel -
-        # which reads as the dashboard breaking rather than as the model
-        # being unavailable. Say what happened and carry on rendering.
+        # Keep rendering the junction when a model is unavailable.
         ui.note("Nothing was run, so nothing below has changed. Pick "
                 "another controller above, or let Hybrid decide on the "
                 "Compare page.", "bad",
@@ -172,11 +150,6 @@ def render(ctx: Dict[str, Any]) -> None:
                           int(state.get("seed")))
         result = common.current_result(result, status)
         if result is not None and blocked:
-            # Measuring a controller and putting it in charge are two
-            # different things, and the page was saying one while showing
-            # the other. A past run of this model on this traffic is a
-            # real measurement; what it is not is a reason to let the
-            # model hold the signal.
             st.caption("A run this model made earlier on this traffic, kept "
                        "as a measurement. It is not the model in charge: "
                        "the check above still fails, so Hybrid decides.")
@@ -185,9 +158,6 @@ def render(ctx: Dict[str, Any]) -> None:
                        "traffic. Press **Run the junction** to run it again.")
 
     if result is None:
-        # The standing promise - nothing here is pre-computed - holds
-        # either way. What changes is whether telling the user to press
-        # Run is honest advice or a dead end.
         if blocked:
             ui.note("Nothing on this page is pre-computed, and this "
                     "controller cannot run, so there is nothing to show. "
@@ -201,7 +171,7 @@ def render(ctx: Dict[str, Any]) -> None:
             CONTROLLERS[controller].label))
         return
 
-    # --- the result ----------------------------------------------------
+    # the result
     baseline = load_run(workload.workload_id, "fixed_time",
                         int(state.get("seed")))
     st.markdown("### {} {}".format(result.label, ""), unsafe_allow_html=False)
@@ -231,7 +201,7 @@ def render(ctx: Dict[str, Any]) -> None:
 def _saved_runs(workload) -> None:
     """Every run this dashboard has measured and kept, newest first."""
     import pandas as pd
-    from simulation.engine import CONTROLLERS, saved_runs
+    from simulation.engine import saved_runs
 
     rows = saved_runs()
     if not rows:

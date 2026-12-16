@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-custom_traffic/spec.py
-
-What the user typed, before anything is filled in for them.
+"""What the user typed, before anything is filled in for them.
 
 A `CustomSpec` is deliberately full of `None`. `None` means "the user did not
 say", which is NOT the same as 0 - a lane with `count = 0` is a lane the user
@@ -67,7 +63,6 @@ class LaneInput:
     turns_mode: str = TURNS_AS_COUNTS
     turns: Dict[str, Optional[float]] = field(default_factory=dict)
 
-    # ------------------------------------------------------------------
     def __post_init__(self) -> None:
         if self.approach not in APPROACHES:
             raise ValueError("Unknown approach {!r}.".format(self.approach))
@@ -83,7 +78,6 @@ class LaneInput:
                         lane_label(self.approach, self.lane), movement,
                         " and ".join(allowed)))
 
-    # ------------------------------------------------------------------
     @property
     def key(self) -> str:
         return "{}_{}".format(self.approach, self.lane)
@@ -96,7 +90,6 @@ class LaneInput:
     def allowed_movements(self):
         return movements_for_lane(self.lane)
 
-    # ------------------------------------------------------------------
     def stated_turns(self) -> Dict[str, float]:
         """Only the turning values the user actually gave."""
         return {movement: float(value)
@@ -115,7 +108,6 @@ class LaneInput:
             return True
         return bool(self.stated_turns())
 
-    # ------------------------------------------------------------------
     def to_dict(self) -> Dict[str, Any]:
         return {
             "approach": self.approach, "lane": self.lane,
@@ -143,7 +135,6 @@ class LaneInput:
         )
 
 
-# ---------------------------------------------------------------------------
 @dataclass
 class CustomSpec:
     """A whole custom workload as typed, plus the few settings around it."""
@@ -159,7 +150,6 @@ class CustomSpec:
     seed: int = 6101
     lanes: List[LaneInput] = field(default_factory=list)
 
-    # ------------------------------------------------------------------
     @classmethod
     def empty(cls, base_scenario: str = "indian_arterial", seed: int = 6101
               ) -> "CustomSpec":
@@ -169,7 +159,6 @@ class CustomSpec:
             for approach in APPROACHES
             for lane in range(LANES_PER_APPROACH)])
 
-    # ------------------------------------------------------------------
     def lane(self, approach: str, lane: int) -> LaneInput:
         for entry in self.lanes:
             if entry.approach == approach and entry.lane == lane:
@@ -189,7 +178,6 @@ class CustomSpec:
         return any(entry.enabled and entry.has_user_input()
                    for entry in self.lanes)
 
-    # ------------------------------------------------------------------
     def to_dict(self) -> Dict[str, Any]:
         return {
             "name": self.name, "base_scenario": self.base_scenario,

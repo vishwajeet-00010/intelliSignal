@@ -52,7 +52,6 @@ from rl.phase_state import extractor_from_contract                # noqa: E402
 from utils.metrics import MetricsCollector                        # noqa: E402
 
 
-# ---------------------------------------------------------------------------
 def evaluate_agent(model_path: str, scenario: str, seeds: Sequence[int],
                    tag: str = "_eval") -> Dict[str, Any]:
     """Greedy rollouts of a trained policy, measured like the baseline."""
@@ -94,7 +93,6 @@ def evaluate_agent(model_path: str, scenario: str, seeds: Sequence[int],
                       durations=agent.durations, model=model_path)
 
 
-# ---------------------------------------------------------------------------
 def evaluate_fixed(scenario: str, seeds: Sequence[int], ns_green: float,
                    ew_green: float, tag: str = "_evalfixed") -> Dict[str, Any]:
     """The fixed plan, through SUMO's own traffic-light program."""
@@ -113,7 +111,6 @@ def evaluate_fixed(scenario: str, seeds: Sequence[int], ns_green: float,
     return _aggregate(label, rows, [], [], [])
 
 
-# ---------------------------------------------------------------------------
 def _aggregate(name, rows, greens, greens_ns, greens_ew, **extra):
     waits = [float(r["average_waiting_time"]) for r in rows]
     result = {
@@ -144,7 +141,6 @@ def _aggregate(name, rows, greens, greens_ns, greens_ew, **extra):
     return result
 
 
-# ---------------------------------------------------------------------------
 def report(dqn: Dict[str, Any], fixed: Dict[str, Any]) -> None:
     print("\n" + "=" * 78)
     print("{:<26} {:>9} {:>7} {:>11} {:>9}".format(
@@ -189,7 +185,6 @@ def report(dqn: Dict[str, Any], fixed: Dict[str, Any]) -> None:
     print("=" * 78)
 
 
-# ---------------------------------------------------------------------------
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True)

@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 2
-rl/config.py
-
-Loads the reinforcement-learning environment settings.
+"""Loads the reinforcement-learning environment settings.
 
 There are three layers, each one overriding the previous:
 

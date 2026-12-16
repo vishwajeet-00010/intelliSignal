@@ -12,24 +12,19 @@ project has actually had:
     different scaling than the one it learned with
 """
 
-import os
-import sys
-
 import numpy as np
 import pytest
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from agents.phase_dqn_agent import (EpsilonSchedule,  # noqa: E402
+from agents.phase_dqn_agent import (EpsilonSchedule,
                                     PhaseDQNAgent, n_step_transitions)
-from agents.replay_buffer import ReplayBuffer, Transition  # noqa: E402
-from rl.phase_action import (DEFAULT_DURATIONS, PHASE_EW,  # noqa: E402
+from agents.replay_buffer import ReplayBuffer, Transition
+from rl.phase_action import (DEFAULT_DURATIONS, PHASE_EW,
                              PHASE_NS, PhaseDurationController)
-from rl.phase_state import (OBSERVATION_LABELS,  # noqa: E402
+from rl.phase_state import (OBSERVATION_LABELS,
                             OBSERVATION_SIZE, PhaseStateExtractor,
                             extractor_from_contract)
-from utils.scenario_builder import (ALL_RED, EW_GREEN, EW_YELLOW,  # noqa: E402
+from utils.scenario_builder import (ALL_RED, EW_GREEN, EW_YELLOW,
                                     NS_GREEN, NS_YELLOW)
 
 
@@ -40,9 +35,7 @@ def controller(durations=(4, 5, 6, 7, 8), yellow=4.0, all_red=0.0,
                                    max_green=max_green)
 
 
-# ===========================================================================
 # The action space
-# ===========================================================================
 def test_the_menu_must_be_sorted_unique_and_inside_the_safety_bounds():
     with pytest.raises(ValueError, match="must not be empty"):
         controller(durations=())
@@ -122,9 +115,7 @@ def test_no_approach_can_be_starved_because_every_action_ends_the_phase():
     assert phases == [PHASE_NS, PHASE_EW] * 3
 
 
-# ===========================================================================
 # The observation
-# ===========================================================================
 def raw_reading(north=0, east=0, south=0, west=0,
                 waiting=None, vehicles=None):
     queues = {"north": float(north), "east": float(east),
@@ -207,9 +198,7 @@ def test_the_contract_round_trips():
                        rebuilt.observe(raw, PHASE_NS, 5, 6))
 
 
-# ===========================================================================
 # The replay buffer carries each transition's duration
-# ===========================================================================
 def test_duration_defaults_to_one_second_for_callers_that_do_not_set_it():
     buffer = ReplayBuffer(capacity=4, seed=0, num_actions=2)
     buffer.push(np.zeros(3), 0, -1.0, np.zeros(3), False)
@@ -231,9 +220,7 @@ def test_a_transition_covering_no_time_is_refused():
         buffer.push(np.zeros(3), 0, -1.0, np.zeros(3), False, duration=0.0)
 
 
-# ===========================================================================
 # Multi-step returns, discounted by seconds
-# ===========================================================================
 def step(reward, duration, done=False, state=None, next_state=None, action=0):
     return {"state": state if state is not None else np.zeros(3),
             "action": action, "reward": reward,
@@ -278,9 +265,7 @@ def test_collapsing_nothing_is_an_error():
         n_step_transitions([step(-1.0, 8.0)], 0, 0.98)
 
 
-# ===========================================================================
 # The agent
-# ===========================================================================
 def agent(**kwargs):
     defaults = dict(observation_size=OBSERVATION_SIZE, num_actions=4,
                     hidden_layers=(8, 8), batch_size=2, learning_starts=2,
@@ -396,9 +381,7 @@ def test_explain_names_the_green_it_chose():
     assert "{:g} s green".format(explanation["green_seconds"]) in explanation["reason"]
 
 
-# ===========================================================================
 # Exploration schedule
-# ===========================================================================
 def test_epsilon_decays_linearly_and_then_holds():
     schedule = EpsilonSchedule(start=1.0, end=0.1, decay_steps=100)
     assert schedule.value(0) == pytest.approx(1.0)

@@ -1,34 +1,4 @@
-"""
-IntelliSignal - Stage 1
-metrics.py
-
-Collects traffic metrics from a running SUMO simulation through TraCI.
-
-Every value produced here is read from SUMO while the simulation runs.
-Nothing is estimated, assumed or hard-coded.
-
-Metrics collected in Stage 1
-----------------------------
-vehicles              number of vehicles that entered the simulation
-average_waiting_time  mean accumulated waiting time per vehicle  [s]
-average_queue_length  mean number of halting vehicles on the 8 incoming
-                      lanes, averaged over every simulation step  [vehicles]
-throughput            vehicles that completed their route, i.e. that drove
-                      through the intersection and left the network
-
-Stage 3 addition: an explicit TraCI connection
-----------------------------------------------
-Stage 1 drives SUMO through the module-level `traci` functions, which talk to
-the default connection. The Stage 2 RL environment uses a *labelled*
-connection object instead, so that several simulations can never be confused
-with one another.
-
-`MetricsCollector(conn=...)` therefore accepts that connection object. The
-default is the `traci` module itself, so every Stage 1 call site is unchanged
-and the Stage 1 numbers are produced by exactly the same code. This is what
-makes the Fixed-Time vs DQN comparison fair: both controllers are measured by
-this one collector, not by two implementations that might drift apart.
-"""
+"""Collect per-step traffic measurements from SUMO through TraCI."""
 
 from __future__ import annotations
 
@@ -67,7 +37,6 @@ class MetricsCollector:
         # Per-step record, used for the time-series CSV and extra plots.
         self.timeseries: List[Dict[str, Any]] = []
 
-    # ------------------------------------------------------------------
     def collect_step(self) -> None:
         """Read one simulation step from SUMO. Call after simulationStep()."""
         conn = self.conn
@@ -100,7 +69,6 @@ class MetricsCollector:
             }
         )
 
-    # ------------------------------------------------------------------
     def summary(self, scenario_name: str) -> Dict[str, Any]:
         """Return the summary metrics of the run as a plain dictionary."""
         n_vehicles = len(self._waiting_time)
@@ -122,7 +90,6 @@ class MetricsCollector:
             "teleports": self._teleports,
         }
 
-    # ------------------------------------------------------------------
     @property
     def steps(self) -> int:
         return self._steps

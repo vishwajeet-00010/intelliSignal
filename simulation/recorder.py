@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-simulation/recorder.py
-
-What the junction looked like, second by second - and an audit of the
+"""What the junction looked like, second by second - and an audit of the
 signal that does not take the controller's word for anything.
 
 Two things live here.
@@ -24,13 +20,7 @@ audit shares no code with any controller.
 
 from __future__ import annotations
 
-import os
-import sys
-from typing import Any, Dict, List, Optional, Sequence
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
+from typing import Any, Dict, List, Sequence
 
 from utils.scenario_builder import (ALL_RED, EW_GREEN, EW_YELLOW, NS_GREEN,
                                     NS_YELLOW, TLS_ID)
@@ -64,7 +54,6 @@ def state_code(state: str) -> str:
     return _STATE_CODE.get(str(state), OTHER)
 
 
-# ===========================================================================
 class ReplayRecorder:
     """Records vehicles, queues and the signal once per simulation step.
 
@@ -97,11 +86,9 @@ class ReplayRecorder:
         self.collisions = 0
         self.emergency_stops = 0
 
-    # ------------------------------------------------------------------
     def attach(self, connection) -> None:
         self.conn = connection
 
-    # ------------------------------------------------------------------
     def on_step(self) -> None:
         import traci.constants as tc
 
@@ -148,7 +135,6 @@ class ReplayRecorder:
                       int(round(float(values.get(tc.VAR_ANGLE, 0.0)))) % 360]
         self.frames.append(frame)
 
-    # ------------------------------------------------------------------
     def replay(self) -> Dict[str, Any]:
         """Everything the junction replay needs, as plain JSON types."""
         return {
@@ -180,7 +166,6 @@ class ReplayRecorder:
         return rows
 
 
-# ===========================================================================
 def signal_segments(codes: Sequence[str], step_length: float = 1.0,
                     start_time: float = 0.0) -> List[Dict[str, Any]]:
     """Run-length encode the per-step signal codes into timed segments."""

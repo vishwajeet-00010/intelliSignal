@@ -1,66 +1,5 @@
-"""
-IntelliSignal
-agents/phase_dqn_agent.py
-
-The Deep Q-Network that chooses GREEN DURATIONS.
-
-    traffic state, from the served direction's view  (10 numbers)
-            |
-            v
-      policy network                       agents/dqn_network.py
-            |
-            v
-    Q(4 s), Q(5 s), Q(6 s) ... Q(20 s)      one per entry of the duration menu
-            |
-            v
-    epsilon-greedy (training) / greedy (evaluation)
-            |
-            v
-    rl/phase_action.py turns the choice into green + clearance --> SUMO
-
-Three things are different from `agents/dqn_agent.py`, and each one is here
-because the Stage 3 agent got it wrong on heavy traffic.
-
-1. Double Q-learning
---------------------
-Plain DQN takes `max_a Q_target(s', a)`, so any action whose value happens to
-be over-estimated is both chosen and believed. With ten actions whose true
-values differ by very little - a 6 s and a 7 s green are nearly the same
-decision - that bias is large relative to the signal, and it is what a
-degenerate "always pick the same action" policy looks like from the inside.
-
-Double Q-learning splits the two roles: the POLICY network says which action
-is best, the TARGET network says what it is worth.
-
-    a*     = argmax_a Q_policy(s', a)
-    target = r + gamma^duration * Q_target(s', a*)
-
-2. Discounting by elapsed time, not by step count
--------------------------------------------------
-A decision here occupies `green + yellow + all_red` seconds, and that is not
-the same for every action: an 8 s green plus clearance is 12 s, a 20 s green
-plus clearance is 24 s. Discounting both by one factor of gamma would tell
-the agent that twenty-four seconds of consequence cost the same as twelve.
-
-So gamma is a PER-SECOND discount and the target uses `gamma ** duration`.
-At gamma = 0.98 a 12 s decision discounts the future by 0.78 and a 24 s
-decision by 0.62, which is the honest ratio. This only works because
-`rl/phase_environment.py` also integrates the reward over the decision's
-seconds rather than averaging it; discounting by time while rewarding by
-average would be worse than doing neither.
-
-3. The action space is the control, not a request
--------------------------------------------------
-Every action is legal in every state - the menu is bounded by `min_green` and
-`max_green` by construction - so there is no action mask here. The Stage 3
-agent needed one because SWITCH was illegal below the minimum green, and a
-masked, nearly-tied two-action space is exactly the setting where the mask
-and the over-estimation bias interact badly.
-
-What this file does NOT contain: the traffic state, the action meaning, the
-reward, or the signal timing. Those are `rl/phase_state.py`,
-`rl/phase_action.py` and `rl/phase_environment.py`, and they are used as they
-are.
+"""Double DQN for green durations and extensions. Checkpoints store the observation
+scales, action space and timing limits used during training.
 """
 
 from __future__ import annotations
@@ -69,7 +8,6 @@ import hashlib
 import json
 import os
 import random
-import sys
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -78,17 +16,13 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from agents.dqn_network import QNetwork                     # noqa: E402
-from agents.replay_buffer import ReplayBuffer               # noqa: E402
+from agents.dqn_network import QNetwork
+from agents.replay_buffer import ReplayBuffer
+from utils.config_loader import PROJECT_ROOT
 
 CHECKPOINT_FORMAT = 2
 
 
-# ---------------------------------------------------------------------------
 def set_seeds(seed: int) -> None:
     """Seed every generator that affects a training run."""
     random.seed(int(seed))
@@ -96,7 +30,6 @@ def set_seeds(seed: int) -> None:
     torch.manual_seed(int(seed))
 
 
-# ---------------------------------------------------------------------------
 class EpsilonSchedule:
     """Linear decay of the exploration rate over a number of decisions."""
 
@@ -119,7 +52,6 @@ class EpsilonSchedule:
             self.start, self.end, self.decay_steps)
 
 
-# ---------------------------------------------------------------------------
 class PhaseDQNAgent:
     """A Double DQN over a menu of green durations, with time discounting."""
 
@@ -192,9 +124,7 @@ class PhaseDQNAgent:
         self._last_loss: Optional[float] = None
         self._random = random.Random(seed)
 
-    # ==================================================================
     # Acting
-    # ==================================================================
     def q_values(self, observation) -> np.ndarray:
         self.policy_net.eval()
         with torch.no_grad():
@@ -202,7 +132,6 @@ class PhaseDQNAgent:
                                      device=self.device)
             return self.policy_net(tensor).cpu().numpy()
 
-    # ------------------------------------------------------------------
     def act(self, observation, training: bool = False,
             valid_actions=None) -> int:
         """Pick an action. Epsilon-greedy while training, greedy after.
@@ -221,14 +150,11 @@ class PhaseDQNAgent:
         values = self.q_values(observation)
         return int(max(legal, key=lambda action: values[action]))
 
-    # ------------------------------------------------------------------
     def set_epsilon(self, value: float) -> float:
         self.epsilon = float(min(max(value, 0.0), 1.0))
         return self.epsilon
 
-    # ==================================================================
     # Learning
-    # ==================================================================
     def remember(self, state, action: int, reward: float, next_state,
                  done: bool, duration: float,
                  next_valid_actions=None) -> None:
@@ -243,7 +169,6 @@ class PhaseDQNAgent:
                          next_valid_actions=next_valid_actions,
                          duration=duration)
 
-    # ------------------------------------------------------------------
     def learn(self) -> Optional[float]:
         """One gradient step. Returns the loss, or None when still filling up."""
         if len(self.memory) < max(self.learning_starts, self.batch_size):
@@ -304,7 +229,6 @@ class PhaseDQNAgent:
         self._last_loss = float(loss.item())
         return self._last_loss
 
-    # ------------------------------------------------------------------
     def bootstrap_target(self, rewards, next_q, dones, durations):
         """The temporal-difference target, discounted by ELAPSED TIME.
 
@@ -320,7 +244,6 @@ class PhaseDQNAgent:
             torch.full_like(durations, self.gamma_per_second), durations)
         return torch.where(dones.bool(), rewards, rewards + discount * next_q)
 
-    # ------------------------------------------------------------------
     def update_target_network(self) -> None:
         self.target_net.load_state_dict(self.policy_net.state_dict())
         self.target_net.eval()
@@ -330,9 +253,7 @@ class PhaseDQNAgent:
     def last_loss(self) -> Optional[float]:
         return self._last_loss
 
-    # ==================================================================
     # Explaining - the dashboard renders this next to the signal
-    # ==================================================================
     def explain(self, observation) -> Dict[str, Any]:
         values = self.q_values(observation)
         action = int(np.argmax(values))
@@ -358,9 +279,7 @@ class PhaseDQNAgent:
                         values[runner_up], green)),
         }
 
-    # ==================================================================
     # Checkpoints
-    # ==================================================================
     def state_dict(self) -> Dict[str, Any]:
         return {
             "format_version": CHECKPOINT_FORMAT,
@@ -388,7 +307,6 @@ class PhaseDQNAgent:
             "torch_version": torch.__version__,
         }
 
-    # ------------------------------------------------------------------
     def save(self, path: str, extra: Optional[Dict[str, Any]] = None) -> str:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         payload = self.state_dict()
@@ -398,7 +316,6 @@ class PhaseDQNAgent:
         self.model_path = path
         return path
 
-    # ------------------------------------------------------------------
     @classmethod
     def load(cls, path: str, device: str = "cpu") -> "PhaseDQNAgent":
         """Rebuild an agent from a checkpoint, scales and menu included.
@@ -447,7 +364,6 @@ class PhaseDQNAgent:
         agent.model_path = path
         return agent
 
-    # ------------------------------------------------------------------
     def architecture(self) -> str:
         return self.policy_net.architecture()
 
@@ -457,9 +373,7 @@ class PhaseDQNAgent:
             self.double_dqn))
 
 
-# ---------------------------------------------------------------------------
 # The registry of promoted duration-choosing models
-# ---------------------------------------------------------------------------
 REGISTRY_PATH = os.path.join(PROJECT_ROOT, "models", "active_models.json")
 
 #: The section this family of models is registered under. It is deliberately
@@ -608,7 +522,6 @@ def load_registered_phase_model(scenario: str) -> "PhaseDQNAgent":
     return PhaseDQNAgent.load(path)
 
 
-# ---------------------------------------------------------------------------
 def n_step_transitions(buffer: List[Dict[str, Any]], n: int,
                        gamma_per_second: float) -> Dict[str, Any]:
     """Collapse the first `n` steps of `buffer` into one transition.

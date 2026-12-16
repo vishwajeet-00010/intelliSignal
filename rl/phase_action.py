@@ -1,55 +1,4 @@
-"""
-IntelliSignal
-rl/phase_action.py
-
-A second action space: ONE DECISION PER GREEN, choosing that green's length.
-
-Why a second action space exists
---------------------------------
-The Stage 2 action space is Discrete(2) - KEEP or SWITCH - evaluated every
-`decision_interval` seconds. It is a fine formulation, and it is the one the
-deployed moderate-traffic model uses. On heavy traffic it has three problems
-that together kept every learned policy behind a plain fixed-time plan:
-
-1. **The optimum is barely expressible.** The best fixed plan measured for
-   heavy traffic is north-south 7 s against east-west 6 s. With KEEP/SWITCH
-   the green is a whole number of decision intervals, so the two directions
-   can only differ by a whole interval; a one-second difference needs a
-   one-second interval.
-
-2. **A one-second interval destroys the credit assignment.** It produces
-   ~1100 decisions per 1800 s episode, almost all of them KEEP, each with an
-   almost identical reward. The signal the agent needs - "this green should
-   have been one second shorter" - is spread over a hundred near-identical
-   transitions.
-
-3. **The transitions stop being Markov.** Once the clearance is served
-   outside the interval, KEEP advances 1 s and SWITCH advances 1 + yellow +
-   all-red seconds. A single discount factor and a per-interval mean reward
-   charge those two decisions the same, which makes switching look
-   systematically cheaper than it is.
-
-Choosing a duration fixes all three. The decision is "how long should this
-green be", taken once, with the whole green's consequence attached to it:
-
-    action i  ->  [ (green of the current phase, durations[i] seconds),
-                    (yellow of the current phase, yellow_time),
-                    (all red, all_red_time) ]            # omitted when 0
-                  then the phase changes
-
-7 s north-south against 6 s east-west is then two actions, not a timing
-pattern that has to be held across eleven consecutive decisions. An episode
-has roughly 170 decisions instead of 1100, and each one owns its outcome.
-
-Safety is unchanged and is still structural
--------------------------------------------
-Every green is followed by the Stage 1 yellow clearance before the other
-direction is released - the menu cannot express a green-to-green transition.
-`min_green` and `max_green` bound the menu itself, so a green shorter than
-the minimum or longer than the maximum is not a thing the agent can ask for,
-rather than a request that has to be refused. Because every action ends the
-phase, no approach can be starved: the other direction is served next, always.
-"""
+"""Translate a duration choice into a green phase and its clearance interval."""
 
 from __future__ import annotations
 
@@ -134,12 +83,10 @@ class PhaseDurationController:
         #: when the phase ran, and whether anything intervened.
         self.decision_log = []
 
-    # ------------------------------------------------------------------
     @property
     def num_actions(self) -> int:
         return len(self.durations)
 
-    # ------------------------------------------------------------------
     def reset(self, phase: int = PHASE_NS) -> None:
         self.phase = int(phase)
         self.green_elapsed = 0.0
@@ -149,7 +96,6 @@ class PhaseDurationController:
         self.red_history = {PHASE_NS: [], PHASE_EW: []}
         self.decision_log = []
 
-    # ------------------------------------------------------------------
     def duration_for(self, action: int) -> float:
         """The green duration an action index asks for, in seconds."""
         action = int(action)
@@ -160,7 +106,6 @@ class PhaseDurationController:
                         ", ".join("{:g}".format(d) for d in self.durations)))
         return self.durations[action]
 
-    # ------------------------------------------------------------------
     @property
     def clearance(self) -> float:
         return self.yellow_time + self.all_red_time
@@ -236,7 +181,6 @@ class PhaseDurationController:
         return 0, dict(info, executed_action=0,
                        executed_green=self.durations[0])
 
-    # ------------------------------------------------------------------
     def plan(self, action: int) -> List[Tuple[str, int]]:
         """The (signal state, number of simulation steps) segments to run.
 
@@ -254,7 +198,6 @@ class PhaseDurationController:
                     (ALL_RED, all_red_steps)]
         return [(state, steps) for state, steps in segments if steps > 0]
 
-    # ------------------------------------------------------------------
     def decision_seconds(self, action: int) -> float:
         """How much simulated time one decision covers, clearance included.
 
@@ -264,7 +207,6 @@ class PhaseDurationController:
         return (self.duration_for(action) + self.yellow_time
                 + self.all_red_time)
 
-    # ------------------------------------------------------------------
     def commit(self, action: int, served: float = None,
                truncated: bool = False, info: dict = None) -> None:
         """Update the controller's state after the plan has been run.
@@ -311,7 +253,6 @@ class PhaseDurationController:
         self.phase = waiting
         self.switch_count += 1
 
-    # ------------------------------------------------------------------
     def other_phase(self) -> int:
         return PHASE_EW if self.phase == PHASE_NS else PHASE_NS
 
@@ -324,7 +265,6 @@ class PhaseDurationController:
     def _steps(self, seconds: float) -> int:
         return int(round(float(seconds) / self.step_length))
 
-    # ------------------------------------------------------------------
     def compliance(self) -> dict:
         """Did the run obey its own timing rules? Measured, not assumed."""
         completed = [e for e in self.decision_log

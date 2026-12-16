@@ -16,18 +16,14 @@ from __future__ import annotations
 import glob
 import math
 import os
-import sys
 
 import numpy as np
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from rl.phase_action import PHASE_EW, PHASE_NS                  # noqa: E402
-from rl.phase_environment import PHASE_SUFFIX, PhaseDurationEnv  # noqa: E402
-from rl.phase_state import OBSERVATION_SIZE                     # noqa: E402
+from rl.phase_action import PHASE_EW, PHASE_NS
+from rl.phase_environment import PHASE_SUFFIX, PhaseDurationEnv
+from rl.phase_state import OBSERVATION_SIZE
+from utils.config_loader import PROJECT_ROOT
 
 SHORT = 200.0
 DURATIONS = (4, 6, 8, 12)
@@ -44,7 +40,6 @@ def env():
         environment.cleanup_generated_inputs()
 
 
-# ---------------------------------------------------------------------------
 def test_spaces_match_the_menu_and_the_observation(env):
     assert env.action_space.n == len(DURATIONS)
     assert env.observation_space.shape == (OBSERVATION_SIZE,)

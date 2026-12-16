@@ -1,74 +1,24 @@
-"""
-IntelliSignal
-rl/phase_environment.py
-
-The Gymnasium environment for the duration action space.
-
-One `step()` is one whole green plus its clearance:
-
-    step(i)  ->  run GREEN for durations[i] seconds
-                 run YELLOW for yellow_time seconds
-                 run ALL-RED for all_red_time seconds   (skipped when 0)
-                 the phase changes; return the next observation
-
-It drives the same intersection, the same demand and the same SUMO inputs as
-every other part of the project: the scenario is built with the Stage 1
-`build_scenario`, so the road, the flows and the vehicle type are identical
-to the fixed-time baseline it is measured against.
-
-The reward is an INTEGRAL, not a mean
--------------------------------------
-Decisions here cover different amounts of simulated time - a 4 s green plus
-clearance is 8 s, a 20 s green plus clearance is 24 s. The Stage 2 reward is
-the mean congestion over the interval, which would charge those two decisions
-the same amount for three times the traffic. This reward sums the congestion
-over every second the decision occupies:
-
-    reward = -scale * SUM over the decision's seconds of
-                 ( waiting_weight * total current waiting time
-                 + queue_weight   * halting vehicles )
-
-so a decision pays for exactly the congestion it presides over. Together with
-`DQNConfig.gamma_per_second`, which discounts by `gamma ** seconds`, that is
-the standard semi-Markov treatment of a variable-duration transition. Getting
-only one of the two right is worse than getting neither: the cost would be
-charged over the real time span while the future was discounted as though no
-time had passed.
-
-Episode length
---------------
-An episode is exactly `episode_duration` simulated seconds - 1800 s by
-default, the same as the Stage 1 baseline and the same as
-`evaluation/fixed_time_sweep.py`, which runs that many steps and no more.
-The last decision of an episode is cut short when it would run past the end,
-rather than being allowed to overrun, so two controllers compared on the same
-seed see exactly the same 1800 seconds of traffic.
-"""
+"""Gymnasium environment where each step covers a green and its clearance."""
 
 from __future__ import annotations
 
 import copy
 import os
-import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from rl.phase_action import (DEFAULT_DURATIONS, PHASE_NAMES,       # noqa: E402
+from rl.phase_action import (DEFAULT_DURATIONS, PHASE_NAMES,
                              PHASE_NS, PhaseDurationController)
-from rl.phase_state import (OBSERVATION_SIZE,                      # noqa: E402
+from rl.phase_state import (OBSERVATION_SIZE,
                             PhaseStateExtractor)
-from simulation.run_simulation import (prepare_sumo_imports,       # noqa: E402
+from simulation.run_simulation import (prepare_sumo_imports,
                                        sumo_binary)
-from utils.config_loader import load_config                        # noqa: E402
-from utils.scenario_builder import TLS_ID, build_scenario          # noqa: E402
-from utils.sumo_launch import SumoStartError, start_sumo  # noqa: E402
+from utils.config_loader import PROJECT_ROOT, load_config
+from utils.scenario_builder import TLS_ID, build_scenario
+from utils.sumo_launch import SumoStartError, start_sumo
 
 #: Generated SUMO inputs get this suffix, so no Stage 1 or Stage 2 file is
 #: ever overwritten.
@@ -196,9 +146,7 @@ class PhaseDurationEnv(gym.Env):
         self._episode_waiting_cost = 0.0
         self._greens: List[float] = []
 
-    # ==================================================================
     # Gymnasium API
-    # ==================================================================
     def reset(self, *, seed: Optional[int] = None,
               options: Optional[Dict[str, Any]] = None
               ) -> Tuple[np.ndarray, Dict[str, Any]]:
@@ -226,7 +174,6 @@ class PhaseDurationEnv(gym.Env):
         observation = self._observe(raw)
         return observation, self._build_info(raw, None)
 
-    # ------------------------------------------------------------------
     def step(self, action: int
              ) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
         if self._conn is None:
@@ -339,7 +286,6 @@ class PhaseDurationEnv(gym.Env):
 
         return observation, float(reward), terminated, truncated, info
 
-    # ------------------------------------------------------------------
     def close(self) -> None:
         if self._conn is not None:
             try:
@@ -356,9 +302,7 @@ class PhaseDurationEnv(gym.Env):
     def connection(self):
         return self._conn
 
-    # ==================================================================
     # internals
-    # ==================================================================
     def _observe(self, raw) -> np.ndarray:
         phase = self.controller.phase
         return self.state_extractor.observe(
@@ -366,7 +310,6 @@ class PhaseDurationEnv(gym.Env):
             last_served_green=self.controller.last_green[phase],
             last_other_green=self.controller.last_green[1 - phase])
 
-    # ------------------------------------------------------------------
     def episode_scenario_config(self) -> Dict[str, Any]:
         """The Stage 1 scenario, adjusted for one episode of this environment.
 
@@ -382,7 +325,6 @@ class PhaseDurationEnv(gym.Env):
         config["simulation"]["seed"] = int(self._sumo_seed)
         return config
 
-    # ------------------------------------------------------------------
     def _build_inputs(self) -> Dict[str, Any]:
         """Write this episode's SUMO inputs.
 
@@ -397,9 +339,7 @@ class PhaseDurationEnv(gym.Env):
                                   duration=self.episode_duration)
         return build_scenario(self.episode_scenario_config())
 
-    # ------------------------------------------------------------------
     def _start_sumo(self) -> None:
-        import traci
 
         # Two tries, rebuilding the inputs in between: if SUMO could not be
         # started at all, the likeliest cause after a port clash is that
@@ -427,7 +367,6 @@ class PhaseDurationEnv(gym.Env):
         # latency, not SUMO, is what an episode spends its time on.
         self.state_extractor.subscribe(self._conn)
 
-    # ------------------------------------------------------------------
     def _build_info(self, raw, action: Optional[int]) -> Dict[str, Any]:
         phase = self.controller.phase
         other = 1 - phase
@@ -449,7 +388,6 @@ class PhaseDurationEnv(gym.Env):
             info["action"] = int(action)
         return info
 
-    # ------------------------------------------------------------------
     def cleanup_generated_inputs(self) -> None:
         """Remove this environment's throwaway SUMO inputs."""
         import glob

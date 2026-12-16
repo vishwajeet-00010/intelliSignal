@@ -1,37 +1,4 @@
-"""
-IntelliSignal - Stage 3
-agents/replay_buffer.py
-
-THE REPLAY BUFFER - the agent's memory of what happened.
-
-What it stores
---------------
-One entry per decision the agent made, called a transition:
-
-    state       the 10-number observation before the decision
-    action      0 = keep the current green, 1 = switch
-    reward      the congestion reward that followed
-    next_state  the observation after the decision interval
-    done        True when the episode ended on this transition
-    next_action_mask  actions allowed by the next state's signal timing
-
-Why it exists
--------------
-Consecutive traffic observations are almost identical - the queue one decision
-later looks very much like the queue now. Training a network on such a stream
-in order makes the updates strongly correlated and the learning unstable.
-The buffer breaks that in two ways:
-
-  1. Sampling a RANDOM mini-batch mixes decisions from different moments and
-     different episodes, so one gradient step is not dominated by one traffic
-     situation.
-  2. Every transition can be used more than once, so a single SUMO run - which
-     is the expensive part - teaches the network several times.
-
-It is a fixed-size ring buffer: when it is full the oldest transition is
-dropped, so memory use is bounded no matter how long training runs.
-50,000 transitions of 10 floats each is a few megabytes.
-"""
+"""Store transitions and sample minibatches for DQN training."""
 
 from __future__ import annotations
 
@@ -77,7 +44,6 @@ class ReplayBuffer:
         self._storage = deque(maxlen=self.capacity)
         self._random = random.Random(seed)
 
-    # ------------------------------------------------------------------
     def push(self, state, action: int, reward: float, next_state, done: bool,
              next_valid_actions: Optional[Sequence[int]] = None,
              duration: float = 1.0) -> None:
@@ -116,7 +82,6 @@ class ReplayBuffer:
     #: `remember` reads better from the agent, `push` from the tests.
     remember = push
 
-    # ------------------------------------------------------------------
     def sample(self, batch_size: int) -> Batch:
         """A uniformly random mini-batch, including next-action masks.
 
@@ -154,7 +119,6 @@ class ReplayBuffer:
                                  dtype=np.float32),
         )
 
-    # ------------------------------------------------------------------
     def can_sample(self, batch_size: int) -> bool:
         return len(self._storage) >= int(batch_size)
 
@@ -175,7 +139,6 @@ class ReplayBuffer:
         return "<ReplayBuffer {}/{} transitions>".format(
             len(self._storage), self.capacity)
 
-    # ------------------------------------------------------------------
     def statistics(self) -> Tuple[float, float]:
         """(mean reward, min reward) of everything stored - a sanity check."""
         if not self._storage:

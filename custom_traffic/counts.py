@@ -1,40 +1,5 @@
-"""
-IntelliSignal
-custom_traffic/counts.py
-
-Turning a counted junction into traffic the simulator can run.
-
-A traffic count is the ordinary record of what a junction actually
-carries: for each interval, each approach and each turning movement, how
-many of each kind of vehicle went through. This reads that as a CSV and
-builds the explicit vehicle list the rest of the project runs on, so a
-controller can be measured against demand that was observed rather than
-invented.
-
-The file
---------
-One row per (interval, approach, movement, vehicle class):
-
-    start,end,approach,movement,vehicle,count
-    08:00,08:15,north,straight,motorcycle,45
-    08:00,08:15,north,straight,car,25
-    08:00,08:15,north,right,motorcycle,12
-    08:15,08:30,north,straight,motorcycle,52
-
-`start` and `end` may be `HH:MM`, `HH:MM:SS`, or plain seconds from the
-start of the run. The first interval's start becomes second zero.
-`vehicle` is optional: without it the count is split by the fleet's own
-shares. `lane` is optional too; without it the movement decides the lane,
-since the kerb lane serves right turns and the centre lane left turns on
-this junction.
-
-What it does not do
--------------------
-It does not invent precision it was not given. A count of 45 motorcycles
-turning right between 08:00 and 08:15 says how many, not when: the
-arrival times inside the interval are drawn, and `realisations` asks for
-several different draws of the same counts so a controller is not tuned
-to one guess. What is never drawn is the counts themselves.
+"""Resolve interval counts into explicit vehicles. Counts stay fixed across readings
+while the seed controls the arrival order.
 """
 
 from __future__ import annotations
@@ -42,18 +7,12 @@ from __future__ import annotations
 import csv
 import io
 import math
-import os
 import random
-import sys
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from custom_traffic.network import (APPROACHES, LANE_SPEED_KMH,
-                                    LANES_PER_APPROACH, route_edges)
+                                    LANES_PER_APPROACH)
 from custom_traffic.workload import ResolvedLane, ResolvedWorkload, Vehicle
 
 MOVEMENTS = ("right", "straight", "left")
@@ -123,7 +82,6 @@ class CountSummary:
         } for row in self.rows]
 
 
-# ---------------------------------------------------------------------------
 def _clock(seconds: float) -> str:
     seconds = int(round(seconds))
     return "{:d}:{:02d}:{:02d}".format(seconds // 3600,
@@ -275,7 +233,6 @@ def read_count_file(path: str, traffic_model: str = "indian_urban"
         return read_counts(handle.read(), traffic_model)
 
 
-# ---------------------------------------------------------------------------
 def to_workload(summary: CountSummary, name: str = "counted",
                 seed: int = 1, base_scenario: str = "indian_arterial",
                 traffic_model: str = "indian_urban",
@@ -387,7 +344,6 @@ def realisations(summary: CountSummary, count: int = 3, name: str = "counted",
             for index in range(max(int(count), 1))]
 
 
-# ---------------------------------------------------------------------------
 EXAMPLE = """start,end,approach,movement,vehicle,count
 08:00,08:15,north,straight,motorcycle,45
 08:00,08:15,north,straight,car,25

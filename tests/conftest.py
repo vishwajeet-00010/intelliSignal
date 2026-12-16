@@ -1,19 +1,4 @@
-"""
-Shared test setup.
-
-Two things live here that every test file used to do for itself, or not
-do at all.
-
-**The import path.** Fourteen files each began with the same four lines
-inserting the repository root into `sys.path`. Doing it once here means
-a new test file starts with its imports.
-
-**Leftover background work.** The dashboard runs simulations on threads,
-and a test that starts one and then fails leaves it running into the
-next test - where it competes for cores, writes into the same scratch
-directories and makes an unrelated failure look like a flake. Every test
-session now ends by cancelling whatever is still going.
-"""
+"""Configure project imports, stop background jobs and protect existing plots."""
 
 from __future__ import annotations
 
@@ -62,13 +47,7 @@ def _no_stray_background_work():
 
 @pytest.fixture(autouse=True)
 def _committed_figures_are_not_touched():
-    """The figures in the report must survive a test run.
-
-    `results/plots` holds the five graphs the Stage 1 report uses. A test
-    that regenerates them in place passes while quietly rewriting
-    committed evidence, so this fails the test that does it rather than
-    leaving it to be noticed in `git status`.
-    """
+    """Check that tests write new plots outside the project directories."""
     plots = os.path.join(PROJECT_ROOT, "results", "plots")
     before = {}
     for folder, _dirs, names in os.walk(plots):

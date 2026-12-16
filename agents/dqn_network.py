@@ -1,41 +1,4 @@
-"""
-IntelliSignal - Stage 3
-agents/dqn_network.py
-
-THE NEURAL NETWORK. This is the "Deep" in Deep Q-Network.
-
-What it computes
-----------------
-A Q-value for every action the agent can take, from one traffic observation:
-
-    observation (10 numbers)                      Q-values (2 numbers)
-    -------------------------                     -------------------
-    north/east/south/west queue                   Q(keep)
-    north/east/south/west waiting time   ----->    Q(switch)
-    current phase
-    how long the current green has run
-
-    Linear(10, 64) -> ReLU -> Linear(64, 64) -> ReLU -> Linear(64, 2)
-
-A Q-value is the total discounted future reward the agent expects if it takes
-that action now and then keeps following its own policy. Because the reward is
-negative congestion, a Q-value closer to zero means "less waiting ahead".
-The agent acts by taking the action with the larger Q-value.
-
-Why the sizes are not hard-coded
---------------------------------
-`input_size` comes from `env.observation_space.shape` and `output_size` from
-`env.action_space.n`. If rl/state.py ever adds an eleventh observation, or
-rl/action.py a third action, the network follows automatically and no number
-in this file has to change. Only the hidden layers are configured, in
-config/dqn/training.yaml.
-
-Deliberately small
-------------------
-Two hidden layers of 64 units is roughly 5,000 parameters. The observation is
-10 numbers and the decision is binary, so a larger network would only be
-slower to train on a student laptop without learning anything more.
-"""
+"""PyTorch Q-network for the available signal actions."""
 
 from __future__ import annotations
 
@@ -75,7 +38,6 @@ class QNetwork(nn.Module):
         layers.append(nn.Linear(previous, self.output_size))
         self.model = nn.Sequential(*layers)
 
-    # ------------------------------------------------------------------
     def forward(self, observation: torch.Tensor) -> torch.Tensor:
         """Q-values for a single observation or for a batch.
 
@@ -86,7 +48,6 @@ class QNetwork(nn.Module):
             return self.model(observation.unsqueeze(0)).squeeze(0)
         return self.model(observation)
 
-    # ------------------------------------------------------------------
     @classmethod
     def from_spaces(cls, observation_space, action_space,
                     hidden_layers: Sequence[int] = (64, 64)) -> "QNetwork":
@@ -104,7 +65,6 @@ class QNetwork(nn.Module):
                    output_size=int(action_space.n),
                    hidden_layers=hidden_layers)
 
-    # ------------------------------------------------------------------
     @property
     def parameter_count(self) -> int:
         return sum(p.numel() for p in self.parameters())

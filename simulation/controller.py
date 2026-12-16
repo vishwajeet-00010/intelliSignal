@@ -1,83 +1,4 @@
-"""
-IntelliSignal - Stages 1-3
-simulation/controller.py
-
-The service layer of the Stage 1-3 dashboard. **Historical.**
-
-> The dashboard was rebuilt on 25 Nov 2026 around `simulation/engine.py`
-> and no longer imports anything in this file. It is kept because the
-> Stage 1-3 tests run against it, and those tests are the evidence that
-> the published Stage 1-3 numbers still reproduce. Nothing here is on
-> the product's code path; new work belongs in `simulation/engine.py`.
-
-What follows describes the arrangement as it was.
-
-The layer between the user interface and the simulation.
-
-                USER
-                 |
-                 v
-          STREAMLIT DASHBOARD          dashboard/
-                 |
-                 v
-        SIMULATION CONTROLLER          <-- THIS FILE
-                 |
-        +--------+--------+
-        |                 |
-        v                 v
- Fixed-Time           DQN Agent
- Controller          (Stage 3)          agents/
-        |                 |
-        +--------+--------+
-                 v
-                TraCI
-                 v
-                SUMO
-                 v
-             Metrics                    utils/metrics.py
-                 v
-              Results                   results/
-                 v
-          Streamlit Charts
-
-Why this file exists
---------------------
-The dashboard must never import SUMO, TraCI or an agent directly. It asks this
-controller for scenarios, control modes, environment health, a simulation run
-and the results, and it renders whatever comes back. That is what made the
-DQN a drop-in: Stage 3 added a branch in `run()` and a model check in
-`control_modes()`, and the user interface code for the existing pages did not
-change at all.
-
-Nothing in Stage 1 or Stage 2 was modified to build this. The controller calls
-the existing `simulation.run_simulation.run_scenario()` for fixed-time and the
-Stage 3 `simulation.agent_simulation.run_agent_episode()` for the DQN, which
-itself drives the existing Stage 2 environment.
-
-Results policy
---------------
-The Stage 1 command line writes to `results/csv/`. Those files are the
-recorded Stage 1 baseline and the dashboard must not quietly overwrite them,
-so simulations started from the dashboard write to `results/data/` instead.
-When a scenario has no dashboard result yet, the controller falls back to the
-Stage 1 file and says so, which means the dashboard has real numbers to show
-before anything has been run.
-
-DQN runs are kept in separate files again - `<scenario>_dqn_results.csv` -
-for the same reason: a DQN run must never be mistaken for the fixed-time
-baseline, in either direction. There is no fallback for DQN results. If no
-DQN run exists, the dashboard is told so; it is never shown fixed-time
-numbers under a DQN heading.
-
-Honesty rules enforced here, not in the user interface
-------------------------------------------------------
-  * The DQN control mode is available only when PyTorch is installed AND a
-    trained checkpoint exists for the selected scenario. It is not a boolean
-    somebody can flip.
-  * `run(mode="dqn_adaptive")` loads real weights and runs a real SUMO
-    simulation. If the model is missing it raises; it never silently runs the
-    fixed-time controller and labels the result "DQN".
-"""
+"""Legacy scenario service. The Streamlit dashboard uses simulation.engine."""
 
 from __future__ import annotations
 
@@ -88,11 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from utils.config_loader import (ConfigError, available_scenarios,  # noqa: E402
+from utils.config_loader import (PROJECT_ROOT, ConfigError, available_scenarios,
                                  cycle_time, load_config, total_demand)
 
 #: Where the Stage 1 command line writes. Read-only as far as the dashboard
@@ -124,9 +41,7 @@ RESULT_CONTROLLER = {MODE_FIXED_TIME: "fixed_time", MODE_DQN: "dqn",
                      MODE_HYBRID: "hybrid"}
 
 
-# ===========================================================================
 # Errors - every one of these is caught by the dashboard and shown as text
-# ===========================================================================
 class SimulationError(RuntimeError):
     """Base class for every problem the dashboard has to explain to a user."""
 
@@ -166,9 +81,7 @@ class ModelMissingError(SimulationError):
             "--seed 42")
 
 
-# ===========================================================================
 # Value objects
-# ===========================================================================
 @dataclass(frozen=True)
 class ControlMode:
     """One way of driving the traffic signal."""
@@ -241,25 +154,21 @@ class SimulationRun:
         return self.metrics.get(key, default)
 
 
-# ===========================================================================
 # The controller
-# ===========================================================================
 class SimulationController:
     """Everything the dashboard is allowed to ask the simulation to do."""
 
     def __init__(self, results_dir: str = DASHBOARD_RESULTS_DIR):
         self.results_dir = results_dir
 
-    # ------------------------------------------------------------------
     # Environment health
-    # ------------------------------------------------------------------
     def environment_status(self) -> EnvironmentStatus:
         """Detect what is actually installed. Nothing here is hard-coded."""
         status = EnvironmentStatus()
         status.python_version = "{}.{}.{}".format(*sys.version_info[:3])
         status.sumo_home = os.environ.get("SUMO_HOME", "")
 
-        # --- SUMO -----------------------------------------------------
+        # SUMO
         try:
             import sumolib
             binary = sumolib.checkBinary("sumo")
@@ -275,9 +184,9 @@ class SimulationController:
         except Exception as exc:
             status.errors.append("SUMO: {}".format(exc))
 
-        # --- TraCI ----------------------------------------------------
+        # TraCI
         try:
-            import traci
+            import traci  # noqa: F401 - dependency check
             status.traci_available = True
             try:
                 from importlib import metadata
@@ -287,7 +196,7 @@ class SimulationController:
         except Exception as exc:
             status.errors.append("TraCI: {}".format(exc))
 
-        # --- project files --------------------------------------------
+        # project files
         network = os.path.join(PROJECT_ROOT, "sumo", "network",
                                "intersection.net.xml")
         status.network_file_present = os.path.isfile(network)
@@ -300,7 +209,7 @@ class SimulationController:
         except Exception as exc:
             status.errors.append("Scenarios: {}".format(exc))
 
-        # --- optional RL stack (Stage 2) ------------------------------
+        # optional RL stack (Stage 2)
         try:
             import gymnasium  # noqa: F401
             status.gymnasium_available = True
@@ -312,7 +221,7 @@ class SimulationController:
         except Exception:
             pass
 
-        # --- Stage 3 learning stack -----------------------------------
+        # Stage 3 learning stack
         try:
             import torch                                    # noqa: F401
             status.torch_available = True
@@ -329,9 +238,7 @@ class SimulationController:
 
         return status
 
-    # ------------------------------------------------------------------
     # Scenarios
-    # ------------------------------------------------------------------
     def available_scenarios(self) -> List[str]:
         """Scenario names, lightest demand first."""
         preferred = ["moderate", "heavy"]
@@ -372,9 +279,7 @@ class SimulationController:
             "config_path": config.get("_path", ""),
         }
 
-    # ------------------------------------------------------------------
     # Control modes
-    # ------------------------------------------------------------------
     def control_modes(self, scenario: Optional[str] = None) -> List[ControlMode]:
         """Every way of driving the signal, and whether it actually works.
 
@@ -479,9 +384,7 @@ class SimulationController:
         return create_agent(mode.agent_name,
                             scenario_config=self.scenario_config(scenario))
 
-    # ------------------------------------------------------------------
     # Stage 3: trained models
-    # ------------------------------------------------------------------
     @staticmethod
     def torch_available() -> bool:
         try:
@@ -588,7 +491,6 @@ class SimulationController:
         status["metadata"] = agent.metadata
         return status
 
-    # ------------------------------------------------------------------
     def training_history(self, scenario: str):
         """The training-history CSVs for a scenario, as one DataFrame or None.
 
@@ -619,7 +521,6 @@ class SimulationController:
             return None
         return pd.concat(frames, ignore_index=True)
 
-    # ------------------------------------------------------------------
     def evaluation_results(self, scenario: str) -> Dict[str, Any]:
         """The Fixed-Time vs DQN comparison produced on the command line.
 
@@ -674,7 +575,6 @@ class SimulationController:
                         for k, v in paths.items() if os.path.isfile(v)}
         return out
 
-    # ------------------------------------------------------------------
     def evaluation_timeseries(self, scenario: str, seed: int = None):
         """Per-second queue length for both controllers from one comparison seed."""
         import pandas as pd
@@ -700,9 +600,7 @@ class SimulationController:
                 series[controller] = frame
         return series or None
 
-    # ------------------------------------------------------------------
     # Running a simulation
-    # ------------------------------------------------------------------
     def run(self, scenario: str, mode: str = MODE_FIXED_TIME,
             duration: Optional[float] = None,
             use_gui: bool = False,
@@ -777,7 +675,6 @@ class SimulationController:
             duration_seconds=elapsed,
         )
 
-    # ------------------------------------------------------------------
     def _run_dqn(self, scenario: str, duration: Optional[float],
                  use_gui: bool, seed: Optional[int],
                  model_path: Optional[str],
@@ -820,9 +717,7 @@ class SimulationController:
             duration_seconds=elapsed,
         )
 
-    # ------------------------------------------------------------------
     # Custom workloads
-    # ------------------------------------------------------------------
     def run_custom(self, workload, mode: str = MODE_FIXED_TIME,
                    plan=None, agent=None, seed: Optional[int] = None,
                    use_gui: bool = False,
@@ -868,7 +763,6 @@ class SimulationController:
             duration_seconds=(datetime.now() - started).total_seconds(),
         )
 
-    # ------------------------------------------------------------------
     def load_phase_agent(self, scenario: str, profile: Optional[str] = None):
         """The promoted duration-choosing model to use.
 
@@ -919,8 +813,7 @@ class SimulationController:
         green menu fits the profile, and its promotion record shows it
         actually beating the tuned fixed plan it was measured against.
         """
-        from agents.phase_dqn_agent import (PhaseModelError,
-                                            registered_phase_model,
+        from agents.phase_dqn_agent import (registered_phase_model,
                                             registered_profile_model)
         from rl.timing_profile import compatible, get_profile
 
@@ -965,7 +858,6 @@ class SimulationController:
             return True
         return bool(registered_phase_model(scenario))
 
-    # ------------------------------------------------------------------
     def _save_decisions(self, decisions, stem: str) -> str:
         """Record what the network actually decided, second by second.
 
@@ -996,9 +888,7 @@ class SimulationController:
             return None
         return frame if not frame.empty else None
 
-    # ------------------------------------------------------------------
     # Reading results
-    # ------------------------------------------------------------------
     def _result_paths(self, scenario: str, mode: str = MODE_FIXED_TIME):
         """Which result files to read, and what to call their source.
 
@@ -1104,7 +994,6 @@ class SimulationController:
             })
         return pd.DataFrame(rows)
 
-    # ------------------------------------------------------------------
     def controller_comparison(self, scenario: str) -> Dict[str, Any]:
         """Fixed-Time vs DQN from runs started in the dashboard itself.
 
@@ -1172,9 +1061,7 @@ class SimulationController:
             })
         return out
 
-    # ------------------------------------------------------------------
     # Assets
-    # ------------------------------------------------------------------
     def network_screenshot(self) -> Optional[str]:
         """A real SUMO screenshot of the intersection, if one was captured."""
         for name in ("01_intersection_network.png", "05_moderate_traffic.png"):
@@ -1218,7 +1105,6 @@ class SimulationController:
         except Exception:
             return False
 
-    # ------------------------------------------------------------------
     def disk_usage(self) -> Dict[str, Any]:
         """Free space where results are written - used for a friendly warning."""
         try:

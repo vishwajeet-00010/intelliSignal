@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 2
-tests/test_rl_environment.py
-
-Tests for the reinforcement-learning environment.
+"""Tests for the reinforcement-learning environment.
 
 **No DQN, no agent and no training is tested here, because none exists.**
 These tests check that the environment itself behaves the way Gymnasium and,
@@ -27,24 +23,19 @@ from __future__ import annotations
 
 import math
 import os
-import sys
 
 import numpy as np
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from rl.action import (ACTION_KEEP, ACTION_SWITCH, PHASE_EW,        # noqa: E402
+from rl.action import (ACTION_KEEP, ACTION_SWITCH, PHASE_EW,
                        PHASE_NS, ActionController)
-from rl.config import RLConfigError, load_rl_config, validate_rl_config  # noqa: E402
-from rl.environment import IntelliSignalEnv                          # noqa: E402
-from rl.reward import RewardFunction                                 # noqa: E402
-from rl.state import (APPROACH_LANES, APPROACH_ORDER,                # noqa: E402
+from rl.config import RLConfigError, load_rl_config, validate_rl_config
+from rl.environment import IntelliSignalEnv
+from rl.reward import RewardFunction
+from rl.state import (APPROACH_LANES, APPROACH_ORDER,
                       OBSERVATION_LABELS, OBSERVATION_SIZE, StateExtractor)
-from utils.config_loader import available_scenarios, load_config     # noqa: E402
-from utils.scenario_builder import (ALL_RED, EW_GREEN, EW_YELLOW,    # noqa: E402
+from utils.config_loader import PROJECT_ROOT, available_scenarios, load_config
+from utils.scenario_builder import (ALL_RED, EW_GREEN, EW_YELLOW,
                                     NS_GREEN, NS_YELLOW, TLS_ID)
 
 SCENARIOS = ["moderate", "heavy"]
@@ -96,9 +87,7 @@ def env():
         environment.close()
 
 
-# ==================================================================
 # configuration
-# ==================================================================
 def test_rl_config_loads_for_both_scenarios():
     for scenario in SCENARIOS:
         config = load_rl_config(load_config(scenario))
@@ -136,9 +125,7 @@ def test_rl_config_file_does_not_add_a_scenario():
     assert set(SCENARIOS).issubset(set(available_scenarios()))
 
 
-# ==================================================================
 # action controller (no SUMO needed - pure logic)
-# ==================================================================
 def _controller(**kwargs) -> ActionController:
     defaults = dict(decision_interval=10, yellow_time=4, all_red_time=0,
                     min_green=10, max_green=60, step_length=1.0)
@@ -213,9 +200,7 @@ def test_controller_rejects_an_interval_shorter_than_the_clearance():
         _controller(decision_interval=4, yellow_time=4)
 
 
-# ==================================================================
 # reward (no SUMO needed - pure arithmetic)
-# ==================================================================
 def _measurements(queue: float, waiting: float):
     return {"queues": {a: queue for a in APPROACH_ORDER},
             "waiting": {a: waiting for a in APPROACH_ORDER}}
@@ -245,9 +230,7 @@ def test_reward_components_add_up_to_the_reward():
     assert parts["reward"] == pytest.approx(total)
 
 
-# ==================================================================
 # environment: construction and spaces
-# ==================================================================
 def test_environment_can_be_created(env):
     assert env.scenario == "moderate"
     assert env.decision_interval > 0
@@ -285,9 +268,7 @@ def test_every_approach_maps_to_two_incoming_lanes():
         assert len(APPROACH_LANES[approach]) == 2
 
 
-# ==================================================================
 # environment: reset
-# ==================================================================
 def test_reset_returns_observation_and_info(env):
     observation, info = env.reset(seed=42)
     assert isinstance(observation, np.ndarray)
@@ -330,9 +311,7 @@ def test_reset_with_the_same_seed_is_reproducible():
     assert results[0] == pytest.approx(results[1])
 
 
-# ==================================================================
 # environment: step
-# ==================================================================
 def test_step_keep_returns_the_five_element_gymnasium_tuple(env):
     env.reset(seed=42)
     result = env.step(ACTION_KEEP)
@@ -452,9 +431,7 @@ def test_signal_state_is_held_for_the_whole_segment(env):
     assert env._conn.trafficlight.getProgram(TLS_ID) == "online"
 
 
-# ==================================================================
 # environment: shutdown
-# ==================================================================
 def test_environment_closes_cleanly(env):
     env.reset(seed=42)
     env.step(ACTION_KEEP)
@@ -477,9 +454,7 @@ def test_environment_can_be_reused_after_close(env):
     assert env.observation_space.contains(observation)
 
 
-# ==================================================================
 # Gymnasium compliance
-# ==================================================================
 def test_passes_the_gymnasium_environment_checker():
     from gymnasium.utils.env_checker import check_env
 
@@ -505,9 +480,7 @@ def test_environment_is_registered_with_gymnasium():
         environment.close()
 
 
-# ==================================================================
 # SUMO-RL compatibility
-# ==================================================================
 def test_sumo_rl_is_importable():
     from rl.sumo_rl_adapter import sumo_rl_available, sumo_rl_version
 
@@ -534,9 +507,7 @@ def test_sumo_rl_environment_runs_on_the_stage1_network():
         environment.close()
 
 
-# ==================================================================
 # Stage 1 must not be disturbed
-# ==================================================================
 def test_rl_environment_does_not_touch_the_stage1_sumo_files():
     """The RL env writes <scenario>_rl.* and must leave the Stage 1 files alone."""
     routes = os.path.join(PROJECT_ROOT, "sumo", "routes", "moderate.rou.xml")

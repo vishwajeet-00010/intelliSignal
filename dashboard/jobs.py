@@ -1,34 +1,12 @@
-"""
-IntelliSignal
-dashboard/jobs.py
-
-Running simulations without freezing the screen.
-
-A nine-hundred-second run of this junction takes the better part of
-half a minute, and a comparison runs several. Doing that inside the
-Streamlit callback leaves the page blank and the user guessing, so every
-run goes onto a worker thread and the page polls it. The job owns the
-list of controllers to run, which one it is on, and the results it has
-finished; the page only ever reads a snapshot.
-
-Jobs are keyed by traffic and by the set of controllers, so going to
-another page and coming back finds the same job still running rather
-than starting a second one.
-"""
+"""Run SUMO jobs in background threads and retain results across Streamlit reruns."""
 
 from __future__ import annotations
 
-import os
-import sys
 import threading
 import time
 import traceback
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
 
 from simulation.engine import CONTROLLERS, RunResult, run_controller, save_run
 
@@ -60,7 +38,6 @@ class RunJob:
     _thread: Optional[threading.Thread] = None
     _cancel: threading.Event = field(default_factory=threading.Event)
 
-    # ------------------------------------------------------------------
     @property
     def alive(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
@@ -90,7 +67,6 @@ class RunJob:
         """Stop before the next controller. A run in flight finishes."""
         self._cancel.set()
 
-    # ------------------------------------------------------------------
     def _run(self) -> None:
         try:
             for controller in self.controllers:
@@ -122,7 +98,6 @@ class RunJob:
         finally:
             self.ended_at = time.time()
 
-    # ------------------------------------------------------------------
     def status(self) -> Dict[str, Any]:
         """A snapshot the page can render without blocking."""
         done = list(self.finished)
@@ -139,7 +114,6 @@ class RunJob:
         }
 
 
-# ---------------------------------------------------------------------------
 def job_key(workload_id: str, controllers: Sequence[str], seed: int) -> str:
     return "{}|{}|{}".format(workload_id, ",".join(sorted(controllers)), seed)
 

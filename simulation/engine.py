@@ -1,53 +1,19 @@
-"""
-IntelliSignal
-simulation/engine.py
-
-One engine behind the whole product.
-
-Everything the dashboard runs - a fixed plan, the actuated benchmark,
-max-pressure, the trained model, and the runs Hybrid makes while it
-decides - comes through this module, and this module goes through
-`evaluation/harness.py`. That is the point: the numbers on the screen and
-the numbers in the report are produced by the same code on the same
-traffic under the same timing rules, so they cannot drift apart.
-
-Every run carries five things back:
-
-    metrics     the measurements, both ways: the live collector's and
-                SUMO's own trip information
-    compliance  what the controller says it did
-    audit       what the SIGNAL actually showed, checked independently
-                (`simulation/recorder.py`), because a controller with a
-                bug would report its own bug as compliant
-    decisions   one row per green: how long, and what the network thought
-    replay      where every vehicle was, second by second
-
-Traffic is always an explicit list of vehicles - this class of vehicle,
-in this lane, departing at this second - so two controllers meet exactly
-the same traffic and a comparison is a measurement rather than an
-estimate. The presets below are Indian arterial demand at four levels;
-their seeds are disjoint from the training, validation and test splits,
-so demonstrating the product never touches the evidence.
-"""
+"""Run dashboard controllers through the evaluation harness and store metrics, audits and replays."""
 
 from __future__ import annotations
 
 import json
 import os
-import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
 
 from custom_traffic.fleet import get_fleet, mean_pcu, mean_startup_delay
 from custom_traffic.workload import ResolvedWorkload
 from rl.timing_profile import DEFAULT_PROFILE, get_profile
 from simulation.recorder import ReplayRecorder, audit_signal, green_timeline, \
     signal_segments
+from utils.config_loader import PROJECT_ROOT
 
 RUN_DIR = os.path.join(PROJECT_ROOT, "results", "runs")
 RUN_FORMAT = 2
@@ -58,9 +24,7 @@ RUN_FORMAT = 2
 OPERATING_PROFILE = DEFAULT_PROFILE
 
 
-# ===========================================================================
 # Traffic presets
-# ===========================================================================
 @dataclass(frozen=True)
 class Preset:
     """One ready-made traffic pattern, described in plain words."""
@@ -116,9 +80,7 @@ def preset_workload(key: str, duration_s: float = 900.0,
                  int(seed if seed is not None else preset.seed))
 
 
-# ===========================================================================
 # Controllers
-# ===========================================================================
 @dataclass(frozen=True)
 class Controller:
     """One way of working the signal, as the dashboard offers it."""
@@ -161,9 +123,7 @@ CONTROLLER_ORDER = ["dqn", "fixed_time", "actuated", "max_pressure"]
 BENCHMARKS = ["fixed_time", "actuated", "max_pressure"]
 
 
-# ===========================================================================
 # A run
-# ===========================================================================
 @dataclass
 class RunResult:
     """One controller, one traffic pattern, one seed - and all the evidence."""
@@ -188,7 +148,7 @@ class RunResult:
         if not self.created_at:
             self.created_at = datetime.now().isoformat(timespec="seconds")
 
-    # -- the numbers the pages lead with -------------------------------
+    # the numbers the pages lead with
     @property
     def delay(self) -> float:
         return float(self.metrics.get("delay_per_requested", 0.0))
@@ -273,7 +233,6 @@ class RunResult:
             created_at=data.get("created_at", ""))
 
 
-# ---------------------------------------------------------------------------
 def _metrics(run, recorder: Optional[ReplayRecorder]) -> Dict[str, Any]:
     """The measurements of one harness run, under one set of names.
 
@@ -329,7 +288,6 @@ def _series(run, recorder: Optional[ReplayRecorder]) -> List[Dict[str, Any]]:
     return rows
 
 
-# ---------------------------------------------------------------------------
 def run_controller(workload: ResolvedWorkload, controller: str,
                    seed: Optional[int] = None, profile: str = OPERATING_PROFILE,
                    plan: Optional[Dict[str, float]] = None,
@@ -448,9 +406,7 @@ def reference_plan(profile=None) -> Optional[Dict[str, Any]]:
                       "validation traffic"}
 
 
-# ===========================================================================
 # What the model is, and whether it can be trusted today
-# ===========================================================================
 def model_identity(agent) -> Dict[str, Any]:
     """Which checkpoints a policy is, so a saved run can be attributed.
 
@@ -591,10 +547,7 @@ def model_status(profile: str = OPERATING_PROFILE) -> Dict[str, Any]:
     beat = float(mine) < float(baseline)
     invalid = record.get("measurement_invalidated") or {}
     if invalid:
-        # The number is still what was measured; what is no longer true
-        # is what it was said to be a measurement OF. A model with no
-        # standing measurement has not earned the signal, so Hybrid
-        # decides - which is the whole reason Hybrid exists.
+        # Keep withdrawn scores visible for audit but block promotion.
         check("its reported measurement is still valid", False,
               "{} {}".format(invalid.get("why", ""),
                              invalid.get("what_it_means", "")).strip())
@@ -605,12 +558,11 @@ def model_status(profile: str = OPERATING_PROFILE) -> Dict[str, Any]:
             "traffic it has not seen, so Hybrid decides instead.".format(
                 invalid.get("on", "")))
         return status
-    if True:
-        check("it beat the tuned fixed plan when promoted", beat,
-              "{:.2f} s of delay per requested vehicle against the plan's "
-              "{:.2f} s, on the {} traffic it had never been selected on."
-              .format(float(mine), float(baseline),
-                      measurement.get("split", "test")))
+    check("it beat the tuned fixed plan when promoted", beat,
+          "{:.2f} s of delay per requested vehicle against the plan's "
+          "{:.2f} s, on the {} traffic it had never been selected on."
+          .format(float(mine), float(baseline),
+                  measurement.get("split", "test")))
     if not beat:
         status["reason"] = ("The registered model did not beat the tuned "
                             "fixed plan it was measured against.")
@@ -702,9 +654,7 @@ def green_value(green_seconds: float, traffic_model: str = "indian_urban"
             "share": round(usable / green_seconds if green_seconds else 0.0, 4)}
 
 
-# ===========================================================================
 # Saving a run so it can be looked at again
-# ===========================================================================
 # `directory=None` rather than `directory=RUN_DIR`: a default argument is
 # bound once, when the module is imported, so the old signature made
 # RUN_DIR impossible to redirect afterwards. That left the dashboard
@@ -771,9 +721,7 @@ def saved_runs(directory: Optional[str] = None) -> List[Dict[str, Any]]:
     return sorted(rows, key=lambda row: row["created_at"], reverse=True)
 
 
-# ===========================================================================
 # Comparing runs
-# ===========================================================================
 def compare(results: Sequence[RunResult]) -> Dict[str, Any]:
     """A table of runs on the SAME traffic, with the baseline called out.
 

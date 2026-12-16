@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 3
-evaluation/plot_comparison.py
-
-Draws the Fixed-Time vs DQN comparison charts.
+"""Draws the Fixed-Time vs DQN comparison charts.
 
     python evaluation/plot_comparison.py --scenario moderate
 
@@ -29,7 +25,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -66,7 +62,6 @@ BAR_CHARTS = [
 ]
 
 
-# ===========================================================================
 def _load(scenario: str, results_dir: str):
     import pandas as pd
 
@@ -132,7 +127,6 @@ def _bar(axis, aggregated, metric: str, title: str, ylabel: str,
     return True
 
 
-# ===========================================================================
 def _queue_over_time(axis, scenario: str, results_dir: str, seed: int) -> bool:
     """Per-second queue length for both controllers, same seed, same traffic."""
     import pandas as pd
@@ -165,7 +159,6 @@ def _queue_over_time(axis, scenario: str, results_dir: str, seed: int) -> bool:
     return True
 
 
-# ===========================================================================
 def plot_comparison(scenario: str = "moderate", results_dir: str = None,
                     output_dir: str = None) -> List[str]:
     """Draw every comparison chart for one scenario. Returns the files written."""
@@ -200,7 +193,7 @@ def plot_comparison(scenario: str = "moderate", results_dir: str = None,
         written.append(path)
     plt.close(figure)
 
-    # --- one summary sheet --------------------------------------------
+    # one summary sheet
     figure, axes = plt.subplots(2, 2, figsize=(12, 9))
     for axis, (metric, title, ylabel, _) in zip(axes.flatten(), BAR_CHARTS):
         _bar(axis, aggregated, metric, title, ylabel, seeds)
@@ -218,7 +211,6 @@ def plot_comparison(scenario: str = "moderate", results_dir: str = None,
     return written
 
 
-# ===========================================================================
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Draw the Fixed-Time vs DQN comparison charts from the "

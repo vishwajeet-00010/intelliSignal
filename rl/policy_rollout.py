@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-rl/policy_rollout.py
-
-Running a trained policy in the environment its action space belongs to.
+"""Running a trained policy in the environment its action space belongs to.
 
 There are two kinds of trained policy in this project, and they are not
 interchangeable:
@@ -28,14 +24,8 @@ every caller that wants "this model, on this traffic" goes through
 
 from __future__ import annotations
 
-import os
-import sys
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
 
 from rl.phase_state import extractor_from_contract
 from rl.timing_profile import DEFAULT_PROFILE, PROFILES, get_profile
@@ -83,7 +73,6 @@ class Rollout:
                 if row.get("completed", True)]
 
 
-# ---------------------------------------------------------------------------
 def action_space_of(agent) -> str:
     """Which of the two action spaces this policy was trained in."""
     declared = str(getattr(agent, "action_space", "") or "")
@@ -170,7 +159,6 @@ def describe(agent) -> Dict[str, Any]:
             "summary": text}
 
 
-# ---------------------------------------------------------------------------
 def make_env(workload, agent, profile=None, tag: str = "",
              tripinfo_path: Optional[str] = None, extractor=None):
     """The environment this policy's actions mean something in."""
@@ -228,7 +216,6 @@ def make_env(workload, agent, profile=None, tag: str = "",
         state_extractor=extractor, tripinfo_path=tripinfo_path, tag=tag)
 
 
-# ---------------------------------------------------------------------------
 def greedy_rollout(workload, agent, seed: int, profile=None,
                    tag: str = "_roll", tripinfo_path: Optional[str] = None,
                    extractor=None, observer=None) -> Rollout:

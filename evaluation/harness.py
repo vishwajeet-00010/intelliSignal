@@ -1,51 +1,11 @@
-"""
-IntelliSignal
-evaluation/harness.py
-
-One place where a controller is turned into numbers.
-
-Every controller in a comparison - fixed-time, actuated, pressure-based or
-learned - goes through this module, on the same workload, under the same
-timing profile, with the same clearance, the same horizon and the same two
-measurements. That is what makes the comparison fair by construction
-rather than by care.
-
-    run_fixed        a fixed plan, ported onto the profile's menu
-    run_actuated     minimum green, then extend while traffic keeps coming
-    run_max_pressure switch when the waiting direction is under more
-                     pressure than the one being served
-    run_policy       a trained duration-choosing network
-
-Each returns a `ControllerRun` carrying:
-
-  * the historical `MetricsCollector` summary, unchanged, so old numbers
-    stay comparable;
-  * the versioned delay accounting from SUMO's own trip information,
-    which charges insertion delay and therefore cannot be improved by
-    refusing vehicles;
-  * the timing-compliance report - what greens actually ran, whether any
-    red limit was breached, and how many phases were cut off by the end
-    of the episode rather than completed;
-  * a cross-check between the two measurements.
-
-A note on the actuated and pressure controllers: they are here as honest
-benchmarks, not as the product. Both are constrained by the same profile
-as everything else, so neither is weakened to flatter the learned
-controller and neither is given freedom the others do not have.
-"""
+"""Measure controllers under common timing rules with live metrics and SUMO trip records."""
 
 from __future__ import annotations
 
 import os
 import statistics
-import sys
-import tempfile
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
 
 from custom_traffic.builder import build_workload, cleanup_workload_inputs
 from custom_traffic.workload import ResolvedWorkload
@@ -58,6 +18,7 @@ from utils.delay_accounting import (account, cross_check, enable_tripinfo,
                                     read_tripinfo)
 from utils.metrics import MetricsCollector
 from utils.sumo_launch import start_sumo
+from utils.config_loader import PROJECT_ROOT
 
 TRIPINFO_DIR = os.path.join(PROJECT_ROOT, "results", "tripinfo")
 
@@ -98,7 +59,7 @@ class ControllerRun:
     #: a caller that wants to draw the run, not for a results file.
     timeseries: List[Dict[str, Any]] = field(default_factory=list)
 
-    # -- the four numbers a comparison leads with ----------------------
+    # the four numbers a comparison leads with
     @property
     def mean_waiting(self) -> float:
         """The historical metric, unchanged."""
@@ -139,7 +100,6 @@ class ControllerRun:
         }
 
 
-# ---------------------------------------------------------------------------
 def _tripinfo_path(workload: ResolvedWorkload, controller: str,
                    seed: int) -> str:
     os.makedirs(TRIPINFO_DIR, exist_ok=True)
@@ -203,11 +163,9 @@ def _watch(collector: MetricsCollector, observer):
     return on_connect, step
 
 
-# ===========================================================================
 # Controllers that choose a duration once per green - run through the
 # environment, so the profile is enforced on exactly the same code path
 # that training and the dashboard use.
-# ===========================================================================
 def run_policy(workload: ResolvedWorkload, policy: Callable, profile,
                seed: int, controller: str = "policy",
                extractor: Optional[PhaseStateExtractor] = None,
@@ -355,9 +313,7 @@ def greedy_agent_policy(agent):
     return policy
 
 
-# ===========================================================================
 # Actuated control, which has to decide second by second
-# ===========================================================================
 def run_actuated(workload: ResolvedWorkload, profile, seed: int,
                  gap_seconds: float = 3.0, tag: str = "_act",
                  observer=None) -> ControllerRun:
@@ -378,7 +334,6 @@ def run_actuated(workload: ResolvedWorkload, profile, seed: int,
 
     profile = get_profile(profile)
     prepare_sumo_imports()
-    import traci
 
     green_state = {PHASE_NS: NS_GREEN, PHASE_EW: EW_GREEN}
     yellow_state = {PHASE_NS: NS_YELLOW, PHASE_EW: EW_YELLOW}
@@ -497,7 +452,6 @@ def run_actuated(workload: ResolvedWorkload, profile, seed: int,
                    compliance, {"gap_seconds": gap_seconds})
 
 
-# ===========================================================================
 def aggregate(runs: Sequence[ControllerRun]) -> Dict[str, Any]:
     """Mean and spread across seeds, for one controller."""
     if not runs:

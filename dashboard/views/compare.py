@@ -1,19 +1,4 @@
-"""
-IntelliSignal
-dashboard/views/compare.py
-
-Several controllers, one set of vehicles, one table.
-
-The comparison is fair by construction rather than by care: every
-controller on this page is run by `simulation/engine.py` on the same
-workload, the same seed, the same clearance times and the same timing
-rules, and measured by the same two measurements. The only difference
-between the rows is the thing being compared.
-
-Hybrid has its own half of the page because it is not another
-controller - it is the rule that decides between a tuned fixed plan and
-the model, with a stopwatch running.
-"""
+"""Compare controllers on one workload and manage the Hybrid search."""
 
 from __future__ import annotations
 
@@ -129,7 +114,6 @@ def _hybrid_section(workload, ctx) -> None:
                                   "patience": limits.patience})
 
 
-# ---------------------------------------------------------------------------
 def render(ctx: Dict[str, Any]) -> None:
     workload = ctx["workload"]
     st.markdown("## Compare")

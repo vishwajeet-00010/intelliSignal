@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-dashboard/junction.py
-
-The junction, drawn from the run that was actually measured.
+"""The junction, drawn from the run that was actually measured.
 
 Every vehicle on this canvas was in the simulation whose numbers are on
 the screen beside it: `simulation/recorder.py` wrote down where each one
@@ -29,7 +25,7 @@ import streamlit.components.v1 as components
 
 from dashboard.ui import EW_COLOR, NS_COLOR, VEHICLE_COLORS
 
-# --- geometry, from the network file --------------------------------------
+# geometry, from the network file
 CENTRE = 200.0
 LANE_WIDTH = 3.2
 HALF_ROAD = 2 * LANE_WIDTH          # two lanes each way
@@ -51,7 +47,6 @@ def _palette(classes) -> Dict[str, str]:
     return {name: VEHICLE_COLORS.get(name, "#6f7b8a") for name in classes}
 
 
-# ---------------------------------------------------------------------------
 def replay_view(replay: Dict[str, Any], height: int = 620,
                 key: str = "junction", title: str = "",
                 autoplay: bool = True) -> None:
@@ -88,7 +83,6 @@ def replay_view(replay: Dict[str, Any], height: int = 620,
                     height=height, scrolling=False)
 
 
-# ---------------------------------------------------------------------------
 def still(signal_code: str = "NG", queues: Optional[Dict[str, int]] = None,
           height: int = 300, label: str = "") -> None:
     """The junction with no traffic on it - for a page with no run yet."""
@@ -108,7 +102,6 @@ def _is_still(replay) -> bool:
     return int(replay.get("steps") or 0) <= 1
 
 
-# ---------------------------------------------------------------------------
 #: The fragment is written so that it would also work inline: every rule
 #: is scoped to one generated id and the script is an IIFE that touches
 #: nothing outside it. It is served in a frame because Streamlit renders

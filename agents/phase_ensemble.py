@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-agents/phase_ensemble.py
-
-Several independently trained networks answering as one controller.
+"""Several independently trained networks answering as one controller.
 
 A single DQN run is one draw from a noisy process: the same recipe with a
 different random seed lands on a slightly different policy, and which one
@@ -22,14 +18,9 @@ trained.
 from __future__ import annotations
 
 import os
-import sys
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
 
 from agents.phase_dqn_agent import PhaseDQNAgent
 
@@ -78,7 +69,6 @@ class PhaseEnsemble:
         self.epsilon = 0.0
         self.model_path = ";".join(str(m.model_path or "") for m in members)
 
-    # ------------------------------------------------------------------
     @classmethod
     def load(cls, paths: Sequence[str], device: str = "cpu") -> "PhaseEnsemble":
         return cls([PhaseDQNAgent.load(path, device=device) for path in paths])
@@ -90,7 +80,6 @@ class PhaseEnsemble:
     def __len__(self) -> int:
         return len(self.members)
 
-    # ------------------------------------------------------------------
     def member_q_values(self, observation) -> np.ndarray:
         """One row of Q-values per member."""
         return np.stack([member.q_values(observation)
@@ -121,7 +110,6 @@ class PhaseEnsemble:
                  for member in self.members]
         return sum(1 for vote in votes if int(vote) == chosen) / len(votes)
 
-    # ------------------------------------------------------------------
     def architecture(self) -> str:
         return "{} x {}".format(len(self.members),
                                 self.members[0].architecture())

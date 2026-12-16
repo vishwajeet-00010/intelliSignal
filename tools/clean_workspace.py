@@ -72,7 +72,6 @@ PROTECTED_GLOBS = (
 )
 
 
-# ---------------------------------------------------------------------------
 def tracked_files() -> Set[str]:
     out = subprocess.run(["git", "ls-files"], cwd=PROJECT_ROOT,
                          capture_output=True, text=True, check=False)
@@ -138,7 +137,6 @@ def walk_files(root: str) -> Iterable[str]:
             yield os.path.relpath(full, PROJECT_ROOT).replace("\\", "/")
 
 
-# ---------------------------------------------------------------------------
 def collect(skip: Set[str], keep_newer_than: float) -> Dict[str, List[str]]:
     """The files each category would remove, already filtered."""
     tracked = tracked_files()
@@ -164,11 +162,11 @@ def collect(skip: Set[str], keep_newer_than: float) -> Dict[str, List[str]]:
         if chosen:
             found[name] = sorted(chosen)
 
-    # --- SUMO trip information, already read ---------------------------
+    # SUMO trip information, already read
     add("tripinfo", (p for p in walk_files("results/tripinfo")
                      if p.endswith(".xml")))
 
-    # --- generated SUMO inputs -----------------------------------------
+    # generated SUMO inputs
     def generated():
         for folder in ("sumo/routes", "sumo/config", "sumo/additional"):
             for relative in walk_files(folder):
@@ -179,7 +177,7 @@ def collect(skip: Set[str], keep_newer_than: float) -> Dict[str, List[str]]:
                     yield relative
     add("sumo", generated())
 
-    # --- compiled Python ------------------------------------------------
+    # compiled Python
     def caches():
         for folder, dirs, names in os.walk(PROJECT_ROOT):
             dirs[:] = [d for d in dirs if d != ".venv-stage3"]
@@ -190,7 +188,7 @@ def collect(skip: Set[str], keep_newer_than: float) -> Dict[str, List[str]]:
                         PROJECT_ROOT).replace("\\", "/")
     add("pycache", caches())
 
-    # --- weights nothing points at ---------------------------------------
+    # weights nothing points at
     def weights():
         for folder in ("output", "experiments"):
             for relative in walk_files(folder):
@@ -202,7 +200,7 @@ def collect(skip: Set[str], keep_newer_than: float) -> Dict[str, List[str]]:
                     yield relative
     add("weights", weights())
 
-    # --- pilots and raw logs of finished experiments ---------------------
+    # pilots and raw logs of finished experiments
     def scratch():
         for relative in walk_files("output"):
             parts = relative.split("/")
@@ -228,13 +226,12 @@ def total_bytes(paths: Iterable[str]) -> int:
     return size
 
 
-# ---------------------------------------------------------------------------
 def back_up(found: Dict[str, List[str]], stamp: str) -> str:
     os.makedirs(BACKUP_DIR, exist_ok=True)
     path = os.path.join(BACKUP_DIR, "cleanup_{}.zip".format(stamp))
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED,
                          compresslevel=6) as archive:
-        for name, paths in sorted(found.items()):
+        for _, paths in sorted(found.items()):
             for relative in paths:
                 full = os.path.join(PROJECT_ROOT, relative)
                 if os.path.isfile(full):
@@ -267,7 +264,6 @@ def remove(found: Dict[str, List[str]]) -> Tuple[int, int]:
     return removed, failed
 
 
-# ---------------------------------------------------------------------------
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true",

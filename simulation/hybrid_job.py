@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-simulation/hybrid_job.py
-
-The background worker behind the Hybrid control mode.
+"""The background worker behind the Hybrid control mode.
 
 `simulation/hybrid.py` holds the measurement and the decision rule, which are
 pure and testable without SUMO. This file holds the part that has to deal
@@ -25,14 +21,9 @@ from __future__ import annotations
 
 import os
 import statistics
-import sys
 import threading
 import time
 from typing import Any, Dict, List, Optional, Sequence
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
 
 from custom_traffic.builder import cleanup_workload_inputs
 from custom_traffic.workload import ResolvedWorkload
@@ -40,6 +31,7 @@ from simulation.hybrid import (HYBRID_DIR, SELECTED_DQN, SELECTED_FIXED,
                                FixedPlan, HybridDecision, HybridLimits,
                                RunMetrics, ValidationCheck, judge,
                                run_dqn_policy, run_fixed_plan, tune_fixed_plan)
+from utils.config_loader import PROJECT_ROOT
 
 #: Seeds used only to validate. They never appear in training, so a candidate
 #: cannot be selected on traffic it was fitted to.
@@ -93,7 +85,6 @@ class HybridJob:
         self._thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
 
-    # ------------------------------------------------------------------
     @property
     def alive(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
@@ -149,7 +140,6 @@ class HybridJob:
         return (self._cancel.is_set()
                 or (self.deadline is not None and time.time() >= self.deadline))
 
-    # ------------------------------------------------------------------
     def start(self) -> "HybridJob":
         if self.alive:
             return self
@@ -172,7 +162,6 @@ class HybridJob:
             self.state = "cancelled"
         self._sweep_inputs()
 
-    # ------------------------------------------------------------------
     def _sweep_inputs(self) -> int:
         """Remove every SUMO input this job generated, and only those.
 
@@ -189,7 +178,6 @@ class HybridJob:
                    for tag in ("_hyb", PHASE_SUFFIX + "_hyb",
                                EXTEND_SUFFIX + "_hyb"))
 
-    # ------------------------------------------------------------------
     def status(self) -> Dict[str, Any]:
         """A snapshot the dashboard can render without blocking."""
         with self._lock:
@@ -207,7 +195,6 @@ class HybridJob:
             "decision": self.decision.to_dict() if self.decision else None,
         }
 
-    # ==================================================================
     def _run(self) -> None:
         try:
             self.decision = self._search()
@@ -237,7 +224,6 @@ class HybridJob:
                 self.finished_at = time.time()
             self._sweep_inputs()
 
-    # ------------------------------------------------------------------
     def _search(self) -> HybridDecision:
         notes: List[str] = []
 
@@ -298,7 +284,6 @@ class HybridJob:
         return self._train_and_validate(plan, fixed_runs, checks, notes,
                                         tuning_complete)
 
-    # ------------------------------------------------------------------
     def _existing_agent(self):
         """The model promoted for the timing rules in force, if any."""
         try:
@@ -319,7 +304,6 @@ class HybridJob:
             self._say("could not load a registered model: {}".format(exc))
             return None, ""
 
-    # ------------------------------------------------------------------
     def _check(self, index: int, episode: int, agent,
                fixed_runs: Sequence[RunMetrics]) -> ValidationCheck:
         """Freeze the candidate and compare it with the tuned plan."""
@@ -345,7 +329,6 @@ class HybridJob:
             "qualifies" if qualified else "does not qualify"))
         return check
 
-    # ------------------------------------------------------------------
     def _train_and_validate(self, plan: FixedPlan,
                             fixed_runs: Sequence[RunMetrics],
                             checks: List[ValidationCheck], notes: List[str],
@@ -453,7 +436,6 @@ class HybridJob:
                                     validation_complete, checks,
                                     episodes=episodes)
 
-    # ------------------------------------------------------------------
     def _train_episode(self, env, agent, schedule, global_step: int,
                        seed: int) -> int:
         """One training episode. No MetricsCollector - nothing reads it."""
@@ -492,14 +474,12 @@ class HybridJob:
             pending.pop(0)
         return global_step
 
-    # ------------------------------------------------------------------
     def _save_candidate(self, agent, origin: str) -> str:
         if not hasattr(agent, "save"):
             # A promoted ensemble is several networks. It is already on
             # disk where the registry points, and there is nothing here
             # worth copying.
             return getattr(agent, "model_path", "") or ""
-        """Keep the qualifying checkpoint, filed under the workload id."""
         directory = os.path.join(HYBRID_DIR, self.workload.workload_id)
         os.makedirs(directory, exist_ok=True)
         path = os.path.join(directory, "candidate.pt")
@@ -508,7 +488,6 @@ class HybridJob:
             "workload_id": self.workload.workload_id, "origin": origin})
         return os.path.relpath(path, PROJECT_ROOT).replace("\\", "/")
 
-    # ------------------------------------------------------------------
     def _fixed_decision(self, plan: FixedPlan, notes: List[str], stopped: str,
                         tuning_complete: bool, validation_complete: bool,
                         checks: List[ValidationCheck],
@@ -526,9 +505,7 @@ class HybridJob:
             cancelled=self._cancel.is_set(), notes=notes)
 
 
-# ===========================================================================
 # One job per workload, so a refresh reconnects instead of starting another
-# ===========================================================================
 _JOBS: Dict[str, HybridJob] = {}
 _JOBS_LOCK = threading.Lock()
 

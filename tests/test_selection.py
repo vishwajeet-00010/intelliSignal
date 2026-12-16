@@ -1,48 +1,16 @@
-"""
-Tests for `evaluation/select_profile_model.py`.
-
-Two kinds of thing are pinned here, and they exist for different reasons.
-
-The **guards** exist because the project has already published a number
-measured on the wrong traffic. Until 1 December 2026 the three splits
-held identical vehicle schedules, and selection ran happily over them and
-reported a generalisation result. Nothing in the script looked. Now it
-looks, every time, and refuses rather than reports: once for schedules
-shared between splits, and once for a model asked about a benchmark it
-was not trained on.
-
-The **per-approach aggregation** exists because a junction-wide mean can
-be held up by starving one arm. A controller that serves three approaches
-well and abandons the fourth can beat a fair one on the headline figure,
-and until the numbers are broken out by approach there is no way to see
-it.
-
-The last section covers `training/train_fleet.py`, which exists so the
-training step of a benchmark is a command rather than a shell loop
-somebody once ran.
-
-None of these tests start SUMO. They test the accounting and the refusal,
-which is where the mistakes were.
-"""
+"""Test workload isolation, controller scoring, report generation and training plans."""
 
 import json
 import os
-import sys
 
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from evaluation.select_profile_model import (approaches,  # noqa: E402
+from evaluation.select_profile_model import (approaches,
                                              discover_runs, expand, select,
                                              summarise)
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 def row(workload=0, seed=1, delay=10.0, waiting=5.0, completed=100,
         requested=110, pending=0, by_approach=None, name="balanced_light"):
     """One measured run, shaped the way `_measure` returns it."""
@@ -81,9 +49,7 @@ def write_run(directory, name, **summary):
     return run_dir
 
 
-# ---------------------------------------------------------------------------
 # A model is only scored on the benchmark it was trained for
-# ---------------------------------------------------------------------------
 def test_a_run_records_which_benchmark_it_trained_on(tmp_path):
     directory = str(tmp_path / "runs")
     write_run(directory, "A_s42", holdout=True)
@@ -139,9 +105,7 @@ def test_selection_refuses_when_two_splits_share_a_schedule(tmp_path,
     assert "share 1 vehicle schedule" in str(raised.value)
 
 
-# ---------------------------------------------------------------------------
 # The benchmark travels with the task
-# ---------------------------------------------------------------------------
 def test_every_task_carries_the_benchmark_it_belongs_to():
     tasks = expand("k", "fixed", "test", "standard", 900.0, [1, 2], 2,
                    holdout=True, ns=20.0, ew=20.0)
@@ -163,9 +127,7 @@ def test_the_worker_caches_the_two_benchmarks_apart():
     assert [w.schedule_id for w in drawn] != [w.schedule_id for w in held]
 
 
-# ---------------------------------------------------------------------------
 # Service, approach by approach
-# ---------------------------------------------------------------------------
 def test_each_approach_reports_its_own_delay_waiting_and_completions():
     rows = [row(by_approach={
         "north": arm(requested=100, entered=100, completed=95,
@@ -235,9 +197,7 @@ def test_a_run_with_no_approach_detail_does_not_break_the_summary():
     assert result["worst_approach"] is None
 
 
-# ---------------------------------------------------------------------------
 # The summary carries what the report has to show
-# ---------------------------------------------------------------------------
 def test_the_summary_reports_completed_against_requested():
     rows = [row(workload=0, completed=90, requested=100),
             row(workload=1, completed=70, requested=100)]
@@ -269,9 +229,7 @@ def test_the_summary_carries_the_approach_table_through():
     assert result["by_approach"]["north"]["delay"] == pytest.approx(20.0)
 
 
-# ---------------------------------------------------------------------------
 # The fleet launcher
-# ---------------------------------------------------------------------------
 def test_the_fleet_trains_both_families_on_every_seed():
     from training.train_fleet import CANDIDATES, SEEDS, plan
 
@@ -311,3 +269,15 @@ def test_a_half_finished_run_is_not_mistaken_for_a_finished_one(tmp_path):
     (started / "models" / "best.pt").write_text("x")
     assert _finished(str(started))
 
+
+def test_findings_use_the_measured_split_and_scores():
+    from simulation.engine import selection_report
+    from tools.write_findings import build
+
+    report = selection_report()
+    text = build(report)
+    assert report["winner"]["name"] in text
+    for split, schedules in report["schedule_ids"].items():
+        assert f"{split.title()} {len(schedules)}" in text
+    for row in report["test"]:
+        assert f"| {row['controller']} | {row['delay']:.2f} |" in text

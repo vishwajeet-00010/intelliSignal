@@ -1,67 +1,35 @@
-"""
-IntelliSignal - Stage 3
-tests/test_dqn.py
-
-Tests for the Deep Q-Network stage.
-
-Groups, in the order the pipeline runs:
-
-  * configuration        config/dqn/training.yaml and its validation
-  * the Q-network        shapes, forward pass, finite values, sizing
-  * the replay buffer    insertion, capacity, sampling, batch shapes
-  * the agent            epsilon-greedy, greedy, learning, target network,
-                         save/load, explanation, and the refusal to act
-                         without trained weights
-  * fairness             the fixed-time comparison run reproduces the
-                         recorded Stage 1 baseline exactly
-  * training             a tiny real training run end to end
-  * evaluation           a trained model is loaded and measured without
-                         training
-  * comparison           improvement percentages, raw vs aggregated results,
-                         and the Stage 1 baseline left untouched
-  * dashboard            the DQN mode is offered only when a model exists,
-                         and a DQN run really is a DQN run
-
-The tests that touch SUMO use short durations so the suite stays usable on a
-laptop. None of them writes to results/csv/, which holds the recorded Stage 1
-baseline, and two of them assert exactly that.
-
-Run with:
-    python -m pytest -q
-    python -m pytest tests/test_dqn.py -q
-"""
+"""Keep/switch DQN training, checkpoint and evaluation tests."""
 
 from __future__ import annotations
 
 import json
 import os
-import sys
 
 import numpy as np
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
+# Import the controller tests only when PyTorch is available.
+# ruff: noqa: E402
 
 torch = pytest.importorskip("torch", reason="Stage 3 needs PyTorch")
 
-from agents import (DQN_IMPLEMENTED, DQNAgent, DQNModelNotFoundError,  # noqa: E402
+from agents import (DQN_IMPLEMENTED, DQNAgent, DQNModelNotFoundError,
                     PHASE_EW, PHASE_NS, TrafficState, create_agent,
                     list_agents)
-from agents.dqn_agent import (EpsilonSchedule, build_agent_for_env,  # noqa: E402
+from agents.dqn_agent import (EpsilonSchedule, build_agent_for_env,
                               dqn_model_available, find_models,
                               model_directory, read_metadata, set_seeds,
                               write_metadata)
-from agents.dqn_config import (DQNConfig, DQNConfigError,            # noqa: E402
+from agents.dqn_config import (DQNConfig, DQNConfigError,
                                load_dqn_config, load_dqn_settings)
-from agents.dqn_network import QNetwork                              # noqa: E402
-from agents.replay_buffer import ReplayBuffer, Transition            # noqa: E402
-from simulation.agent_simulation import (FIXED_TIME, LOWER_IS_BETTER,  # noqa: E402
+from agents.dqn_network import QNetwork
+from agents.replay_buffer import ReplayBuffer, Transition
+from simulation.agent_simulation import (FIXED_TIME, LOWER_IS_BETTER,
                                          episode_plan, improvement,
                                          run_agent_episode,
                                          run_fixed_time_episode, save_run)
-from utils.metrics import MetricsCollector                           # noqa: E402
+from utils.metrics import MetricsCollector
+from utils.config_loader import PROJECT_ROOT
 
 BASELINE_DIR = os.path.join(PROJECT_ROOT, "results", "csv")
 
@@ -91,9 +59,7 @@ def random_observation(rng=None) -> np.ndarray:
     return rng.random(OBS).astype(np.float32)
 
 
-# ==========================================================================
 # Configuration
-# ==========================================================================
 def test_the_shipped_configuration_file_is_valid():
     settings = load_dqn_settings()
     assert "network" in settings and "training" in settings
@@ -160,9 +126,7 @@ def test_epsilon_schedule_is_bounded_and_monotone():
     assert exponential.value(50) == pytest.approx(0.1)
 
 
-# ==========================================================================
 # The Q-network
-# ==========================================================================
 def test_network_maps_ten_observations_to_two_q_values():
     network = QNetwork(OBS, ACTIONS, [64, 64])
     values = network(torch.zeros(OBS))
@@ -220,9 +184,7 @@ def test_network_stays_small_enough_for_a_laptop():
     assert network.parameter_count < 10_000
 
 
-# ==========================================================================
 # The replay buffer
-# ==========================================================================
 def test_buffer_stores_the_five_parts_of_a_transition():
     buffer = ReplayBuffer(capacity=10)
     buffer.push(np.zeros(OBS), 1, -0.5, np.ones(OBS), False)
@@ -289,9 +251,7 @@ def test_buffer_sampling_is_reproducible_for_a_given_seed():
     assert rewards_for(7) != rewards_for(8)
 
 
-# ==========================================================================
 # The agent
-# ==========================================================================
 def test_stage3_declares_the_dqn_as_implemented():
     assert DQN_IMPLEMENTED is True
 
@@ -358,7 +318,7 @@ def test_epsilon_is_clamped_to_a_probability():
     assert agent.set_epsilon(-1.0) == 0.0
 
 
-# --- learning --------------------------------------------------------------
+# learning
 def test_learning_waits_until_the_buffer_has_enough_experience():
     agent = fresh_agent()
     assert agent.learn() is None, "nothing to learn from yet"
@@ -466,7 +426,6 @@ def test_target_network_is_not_trained_directly():
 def test_terminal_transitions_drop_the_future_term():
     """target = reward for a terminal transition, reward + gamma*max Q otherwise."""
     agent = fresh_agent(gamma=0.9, batch_size=2, learning_starts=2)
-    observation = np.zeros(OBS, dtype=np.float32)
     next_observation = np.ones(OBS, dtype=np.float32)
 
     with torch.no_grad():
@@ -494,7 +453,7 @@ def test_both_loss_functions_work():
         assert value is not None and np.isfinite(value)
 
 
-# --- the TrafficAgent interface --------------------------------------------
+# the TrafficAgent interface
 def test_agent_select_action_answers_in_the_convention_it_was_asked_in():
     agent = fresh_agent()
     observation = random_observation()
@@ -572,7 +531,7 @@ def test_agent_reset_does_not_wipe_the_replay_buffer():
     assert len(agent.memory) == 1
 
 
-# --- checkpoints -----------------------------------------------------------
+# checkpoints
 def test_checkpoint_round_trip_reproduces_the_same_decisions(tmp_path):
     agent = fresh_agent()
     rng = np.random.default_rng(13)
@@ -686,9 +645,7 @@ def test_seeding_makes_two_fresh_agents_identical():
     assert np.allclose(first.q_values(observation), second.q_values(observation))
 
 
-# ==========================================================================
 # Fairness of the comparison
-# ==========================================================================
 def test_episode_plan_matches_the_stage2_timing_contract():
     plan = episode_plan("moderate")
     assert plan["decision_interval"] == 5.0
@@ -874,9 +831,7 @@ def test_saving_into_the_stage1_results_directory_is_refused(tmp_path):
         save_run({"scenario": "moderate"}, [], BASELINE_DIR, "moderate")
 
 
-# ==========================================================================
 # Training
-# ==========================================================================
 @pytest.fixture(scope="module")
 def tiny_training(tmp_path_factory):
     """One real, very short training run, shared by the tests below."""
@@ -1020,9 +975,7 @@ def test_build_agent_for_env_takes_its_sizes_from_the_environment():
         env.close()
 
 
-# ==========================================================================
 # Evaluation
-# ==========================================================================
 @pytest.fixture(scope="module")
 def trained_model(tiny_training):
     return tiny_training["final_model"]
@@ -1125,9 +1078,7 @@ def test_evaluation_refuses_without_a_model(monkeypatch, tmp_path):
     assert "train" in str(info.value).lower()
 
 
-# ==========================================================================
 # Comparison
-# ==========================================================================
 def test_improvement_is_positive_when_the_dqn_is_better():
     # lower is better: 10 -> 8 is a 20 % improvement
     assert improvement(10.0, 8.0, "average_waiting_time") == pytest.approx(20.0)
@@ -1250,9 +1201,7 @@ def test_comparison_charts_refuse_to_draw_without_results(tmp_path):
         plot_comparison("moderate", results_dir=str(tmp_path / "empty"))
 
 
-# ==========================================================================
 # Dashboard integration
-# ==========================================================================
 def test_dqn_mode_is_disabled_without_a_trained_model(monkeypatch, tmp_path):
     from simulation.controller import SimulationController
 

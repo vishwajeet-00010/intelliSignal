@@ -1,29 +1,4 @@
-"""
-IntelliSignal - the decision-making layer.
-
-    from agents import create_agent, list_agents
-
-    agent = create_agent("fixed_time", scenario_config=config)
-    action = agent.select_action(state)
-
-Registered agents:
-
-    "fixed_time"    FixedTimeAgent   the Stage 1 pre-timed plan (rule-based)
-    "dqn"           DQNAgent         the Stage 3 Deep Q-Network (learned)
-
-Both are implemented. The difference is that the DQN needs trained weights:
-
-    create_agent("dqn", scenario="moderate")
-
-loads `models/dqn_moderate/best.pt`, and raises `DQNModelNotFoundError` if no
-checkpoint is there. It never returns a randomly initialised network dressed
-up as a trained controller, and it never silently substitutes the fixed-time
-agent.
-
-`DQNAgent.is_available(scenario)` is the question the dashboard asks before
-offering the DQN mode: it is True only when PyTorch is installed AND a
-checkpoint exists for that scenario.
-"""
+"""Registry and factory for fixed-time and keep/switch agents."""
 
 from agents.base_agent import (ACTION_DESCRIPTIONS, ACTION_EW_GREEN,
                                ACTION_NAMES, ACTION_NS_GREEN, ACTION_SPACE,

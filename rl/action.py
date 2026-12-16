@@ -1,48 +1,4 @@
-"""
-IntelliSignal - Stage 2
-rl/action.py
-
-Defines WHAT THE AGENT CAN DO, and turns an action into real signal states.
-
-Action space: Discrete(2)
-
-    0 = KEEP    keep the direction that currently has green
-    1 = SWITCH  end the current green and give green to the other direction
-
-There are only two green phases at this intersection:
-
-    phase 0 : North-South green   (state GGGgrrrrGGGgrrrr)
-    phase 1 : East-West   green   (state rrrrGGGgrrrrGGGg)
-
-Exactly what each action does to the traffic light
---------------------------------------------------
-Every decision covers `decision_interval` seconds of simulation. The
-controller turns the action into a list of (signal state, seconds) segments
-that together fill that interval exactly.
-
-  action = 0 (KEEP)
-        the current green state is held for the whole interval
-        -> [(current green, decision_interval)]
-
-  action = 1 (SWITCH), when allowed
-        the mandatory clearance is served first, then the other direction
-        gets the rest of the interval
-        -> [(current yellow, yellow_time),
-            (all red,        all_red_time),      # omitted when all_red = 0
-            (other green,    decision_interval - yellow_time - all_red_time)]
-
-Safety rules - a switch is never instantaneous and never rapid
---------------------------------------------------------------
-  * A switch always passes through the yellow (and, if configured, all-red)
-    state taken from the Stage 1 signal design. The green of one direction
-    can never turn directly into the green of the other.
-  * min_green: a switch requested before the current green has run for
-    min_green seconds is refused and treated as KEEP. The refusal is
-    reported in the info dictionary, it is not hidden.
-  * max_green: a KEEP requested after the current green has already run for
-    max_green seconds is overridden into a SWITCH. This is the fairness
-    guarantee - no approach can be held at red forever.
-"""
+"""Apply keep/switch decisions subject to minimum green and clearance times."""
 
 from __future__ import annotations
 
@@ -114,13 +70,11 @@ class ActionController:
         self.green_elapsed = 0.0     # seconds the current green has been on
         self.switch_count = 0
 
-    # ------------------------------------------------------------------
     def reset(self, phase: int = PHASE_NS) -> None:
         self.phase = phase
         self.green_elapsed = 0.0
         self.switch_count = 0
 
-    # ------------------------------------------------------------------
     def resolve(self, action: int) -> Tuple[int, dict]:
         """Decide what will actually happen, before touching the simulation.
 
@@ -145,7 +99,6 @@ class ActionController:
             return ACTION_SWITCH, info
         return ACTION_KEEP, info
 
-    # ------------------------------------------------------------------
     def plan(self, effective_action: int) -> List[Tuple[str, int]]:
         """Build the (signal state, number of simulation steps) segments that
         fill exactly one decision interval."""
@@ -169,7 +122,6 @@ class ActionController:
         segments.append((GREEN_STATE[other], green_steps))
         return [(state, steps) for state, steps in segments if steps > 0]
 
-    # ------------------------------------------------------------------
     def commit(self, effective_action: int) -> None:
         """Update the controller's own state after the plan has been run."""
         if effective_action == ACTION_SWITCH:
@@ -186,7 +138,6 @@ class ActionController:
         else:
             self.green_elapsed += self.decision_interval
 
-    # ------------------------------------------------------------------
     def other_phase(self) -> int:
         return PHASE_EW if self.phase == PHASE_NS else PHASE_NS
 

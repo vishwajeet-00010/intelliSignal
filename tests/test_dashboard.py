@@ -1,29 +1,11 @@
-"""
-Tests for the dashboard.
-
-Two kinds here. The first drive the real Streamlit app through
-`AppTest`, so every page is actually executed rather than imported: the
-app that ships is the app that was tested. The second cover the small
-pieces the pages are built from - the markup helpers, the session state
-and the background run jobs - where a unit test is sharper than a page
-render.
-
-What they are protecting, mostly, is honesty: that a page cannot show a
-number without the checks beside it, that it never presents a run as
-belonging to traffic it was not measured on, and that it says plainly
-when the trained model is not in charge.
-"""
+"""Streamlit page tests and end-to-end SUMO runs."""
 
 import os
-import sys
 import time
 
 import pytest
 from streamlit.testing.v1 import AppTest
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
+from utils.config_loader import PROJECT_ROOT
 
 DASHBOARD = os.path.join(PROJECT_ROOT, "dashboard.py")
 PAGES = ["Control room", "Traffic", "Compare", "The model", "Method"]
@@ -74,9 +56,7 @@ def open_page(at, name):
     return at
 
 
-# ===========================================================================
 # The app itself
-# ===========================================================================
 def test_the_dashboard_starts_without_an_exception(app):
     assert not app.exception
 
@@ -120,9 +100,7 @@ def test_the_sidebar_offers_the_traffic_and_nothing_else_heavy(app):
     assert not app.sidebar.button,         "nothing in the sidebar should start a run"
 
 
-# ===========================================================================
 # What the pages say about the model
-# ===========================================================================
 def test_the_model_page_lists_every_check_before_the_result(app):
     open_page(app, "The model")
     body = text_of(app)
@@ -169,9 +147,7 @@ def test_the_model_page_does_not_table_the_older_scenarios_with_this_one(app):
     assert "not comparable" in body or "not in use" in body
 
 
-# ===========================================================================
 # Traffic
-# ===========================================================================
 def test_the_traffic_page_shows_what_will_run(app):
     open_page(app, "Traffic")
     body = text_of(app)
@@ -206,9 +182,7 @@ def test_the_fleet_and_why_the_greens_are_long_are_explained(app):
     assert "four-second green" in body or "4 s" in body
 
 
-# ===========================================================================
 # Compare
-# ===========================================================================
 def test_the_comparison_page_always_includes_the_fixed_baseline(app):
     open_page(app, "Compare")
     assert "fixed_time" in app.multiselect[0].value
@@ -223,9 +197,7 @@ def test_the_comparison_page_explains_hybrid_without_running_it(app):
     assert "let hybrid decide" in [str(b.label).lower() for b in app.button]
 
 
-# ===========================================================================
 # Method
-# ===========================================================================
 def test_the_method_page_states_the_limitations(app):
     open_page(app, "Method")
     body = text_of(app)
@@ -241,9 +213,7 @@ def test_the_method_page_keeps_training_and_reporting_apart(app):
     assert "read once" in body
 
 
-# ===========================================================================
 # A real run, through the real page
-# ===========================================================================
 @pytest.mark.parametrize("source", ["preset", "custom"])
 def test_running_the_junction_produces_a_measured_result(app, source):
     """Exercise SUMO from the dashboard for both traffic sources."""
@@ -286,9 +256,7 @@ def test_running_the_junction_produces_a_measured_result(app, source):
     assert "audited clean" in body or "see checks" in body
 
 
-# ===========================================================================
 # The pieces
-# ===========================================================================
 def test_markup_helpers_escape_what_they_are_given():
     from dashboard import ui
 
@@ -339,7 +307,6 @@ def test_session_state_starts_from_one_set_of_defaults():
 
 
 def test_changing_the_traffic_forgets_the_previous_runs(app):
-    from dashboard import state
 
     app.session_state["job_key"] = "something"
     app.session_state["compare_job_key"] = "something else"
@@ -373,9 +340,7 @@ def test_a_job_reports_its_progress_and_can_be_reused():
     jobs.forget_job(key)
 
 
-# ===========================================================================
 # A choice made on one page must survive the walk to another
-# ===========================================================================
 def test_a_setting_chosen_on_the_traffic_page_is_not_lost(app):
     """Streamlit keeps a widget's value only while the widget is drawn.
 
@@ -440,14 +405,12 @@ def test_the_run_length_and_seed_also_survive_a_page_change(app):
         assert app.session_state["seed"] == 4242, page
 
 
-# ===========================================================================
 # The three faults my friend hit on a clean Windows checkout
-# ===========================================================================
 # All three were reproduced here before they were fixed, which is the
 # only reason they are believable as fixed.
 
 
-# --- the Ready-made preset crash -------------------------------------------
+# the Ready-made preset crash
 def test_choosing_a_preset_card_after_the_sidebar_does_not_crash(app):
     """Pick Off-peak in the sidebar, then "Use this" on another card.
 
@@ -492,7 +455,7 @@ def test_changing_the_preset_clears_the_previous_result(app):
     assert app.session_state["job_key"] == ""
 
 
-# --- the blank DQN panel ---------------------------------------------------
+# the blank DQN panel
 def _choose_controller(app, name):
     radio = next(r for r in app.radio if r.label == "Controller")
     radio.set_value(name).run()
@@ -618,7 +581,7 @@ def test_a_controller_that_has_not_run_says_so_rather_than_showing_nothing(app):
     assert "pre-computed" in body
 
 
-# --- the withdrawn benchmark ----------------------------------------------
+# the withdrawn benchmark
 def test_the_model_page_does_not_present_withdrawn_figures_as_results(withdrawn_app):
     """14.97 s, 25.32 s, -40.9 % and 6/6 were printed as live tiles with
     a correction above them. A correction above a result still reads as

@@ -11,23 +11,20 @@ tests check the construction, not the result:
 
 import json
 import os
-import sys
 
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import agents.phase_dqn_agent as phase_agent  # noqa: E402
-from agents.phase_dqn_agent import PhaseDQNAgent, PhaseModelError  # noqa: E402
-from custom_traffic.spec import CustomSpec  # noqa: E402
-from custom_traffic.resolver import resolve  # noqa: E402
-from evaluation.harness import (WORKER, aggregate, fixed_policy,  # noqa: E402
+import agents.phase_dqn_agent as phase_agent
+from agents.phase_dqn_agent import PhaseDQNAgent, PhaseModelError
+from custom_traffic.spec import CustomSpec
+from custom_traffic.resolver import resolve
+from evaluation.harness import (WORKER, aggregate, fixed_policy,
                                 max_pressure_policy, run_actuated,
                                 run_policy)
-from evaluation.promote_profile_model import main as promote  # noqa: E402
-from rl.phase_state import PhaseStateExtractor, SATURATION_SOFT  # noqa: E402
-from rl.timing_profile import get_profile  # noqa: E402
-from training.workload_library import split, sumo_seeds  # noqa: E402
+from evaluation.promote_profile_model import main as promote
+from rl.phase_state import PhaseStateExtractor, SATURATION_SOFT
+from rl.timing_profile import get_profile
+from training.workload_library import split, sumo_seeds
 
 STANDARD = get_profile("standard")
 
@@ -45,9 +42,7 @@ def tiny_workload(duration=200.0, seed=5151):
     return resolution.workload
 
 
-# ===========================================================================
 # The workload library
-# ===========================================================================
 def test_the_three_splits_share_no_traffic():
     sets = {name: {w.workload_id for w in split(name, 600.0)}
             for name in ("train", "validation", "test")}
@@ -91,9 +86,7 @@ def test_the_library_covers_the_shapes_the_audit_asked_for():
         assert shape in names, shape
 
 
-# ===========================================================================
 # The harness
-# ===========================================================================
 def test_the_worker_token_keeps_parallel_runs_apart():
     """Two processes evaluating the same workload must not share filenames."""
     assert WORKER.startswith("p")
@@ -156,9 +149,7 @@ def test_an_empty_aggregate_is_empty_not_a_crash():
     assert aggregate([]) == {}
 
 
-# ===========================================================================
 # The profile registry
-# ===========================================================================
 @pytest.fixture
 def registry(tmp_path, monkeypatch):
     path = tmp_path / "active_models.json"
@@ -266,7 +257,6 @@ def test_an_unregistered_profile_says_so(registry):
         phase_agent.load_registered_profile_model("responsive")
 
 
-# ===========================================================================
 def test_the_real_registry_has_a_standard_profile_model():
     """What this work promoted, and the claim it was promoted on.
 

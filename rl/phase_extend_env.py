@@ -1,72 +1,14 @@
-"""
-IntelliSignal
-rl/phase_extend_env.py
-
-Candidate B: a minimum-green lock, then demand-responsive extensions.
-
-Where Candidate A chooses a whole green up front from a menu, this one
-commits to the minimum green and then asks, every few seconds, whether to
-keep going:
-
-    phase starts
-        run min_green           <- the lock, not a decision
-        repeat:
-            observe             <- AFTER the lock, so the queue the agent
-            EXTEND -> run `extension` more seconds of green    sees is the
-            END    -> run the clearance and hand over          one it is
-        forced END at max_green                                deciding on
-
-The order matters more than it looks. Until 25 Nov 2026 the lock was
-served at the start of the step that followed it, which meant the first
-EXTEND/END of every phase was decided from the junction as it looked
-fifteen seconds earlier - before the green it was being asked about had
-done any work. A policy cannot learn to extend on a queue it is not
-shown, and the promoted model duly ended almost every green at the lock,
-behaving as a fifteen-second fixed plan while reporting itself adaptive.
-The lock is now served at the end of the step that starts the phase, so
-every observation the agent acts on is the state at a real decision
-point.
-
-With the standard profile and a three-second extension the reachable
-greens are 15, 18, 21, 24, 27 and 30 seconds - the same range Candidate A
-covers, reached a different way. The comparison between them is
-therefore about *when* the decision is made, not about what is reachable.
-
-The point of the lock
----------------------
-**A short decision interval must not become a short green interval.** The
-agent is asked something every three seconds, but the shortest green it
-can produce is fifteen, because the lock runs before the first question
-is asked. That is the structural difference from the 2026-11-21 one-second
-experiment, where a short decision cadence collapsed into short greens.
-
-Action masking
---------------
-At `max_green` only END is legal, and the mask is applied in the learning
-target as well as in action selection - `agents/phase_dqn_agent.py` takes
-`valid_actions`, and an illegal action is excluded from the bootstrap
-maximum rather than merely avoided at run time.
-
-Durations differ between steps - a lock-plus-extension step is eighteen
-seconds, a plain extension is three - so the reward is integrated over
-the seconds a step occupies and the bootstrap is discounted by
-`gamma ** seconds`, exactly as in `rl/phase_environment.py`.
-"""
+"""Enforce the minimum green before allowing the agent to end or extend it."""
 
 from __future__ import annotations
 
 import copy
 import os
-import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
 
 from rl.phase_action import (PHASE_NAMES, PHASE_NS, GREEN_STATE,
                              YELLOW_STATE, PhaseDurationController)
@@ -181,7 +123,6 @@ class PhaseExtendEnv(gym.Env):
         #: anything attached afterwards would miss the opening seconds.
         self.on_connect = None
 
-    # ==================================================================
     @property
     def connection(self):
         return self._conn
@@ -192,7 +133,6 @@ class PhaseExtendEnv(gym.Env):
             return [END]
         return [EXTEND, END]
 
-    # ==================================================================
     def reset(self, *, seed: Optional[int] = None, options=None):
         super().reset(seed=seed)
         if seed is not None:
@@ -220,7 +160,6 @@ class PhaseExtendEnv(gym.Env):
         raw = self._serve_lock()
         return self._observe(raw), self._info(raw)
 
-    # ------------------------------------------------------------------
     def _serve_lock(self):
         """Show green and run the minimum, which is never a decision."""
         self._conn.trafficlight.setRedYellowGreenState(
@@ -235,7 +174,6 @@ class PhaseExtendEnv(gym.Env):
         self._lock_hit_end = hit_end
         return raw if raw is not None else self.state_extractor.raw(self._conn)
 
-    # ------------------------------------------------------------------
     def step(self, action: int):
         if self._conn is None:
             raise RuntimeError("step() called before reset().")
@@ -351,7 +289,6 @@ class PhaseExtendEnv(gym.Env):
             info["decision_log"] = list(self.controller.decision_log)
         return self._observe(last_raw), float(reward), terminated, truncated, info
 
-    # ------------------------------------------------------------------
     def _run(self, steps: int, cost: Dict[str, float], seconds: float):
         """Advance `steps` seconds, accumulating the discounted cost."""
         ran = 0.0
@@ -377,7 +314,6 @@ class PhaseExtendEnv(gym.Env):
             ran += self.step_length
         return ran, seconds, last_raw, hit_end
 
-    # ------------------------------------------------------------------
     def _observe(self, raw) -> np.ndarray:
         phase = self.controller.phase
         return self.state_extractor.observe(
@@ -398,7 +334,6 @@ class PhaseExtendEnv(gym.Env):
             "switch_count": int(self.controller.switch_count),
         }
 
-    # ------------------------------------------------------------------
     def _build_inputs(self):
         if self.workload is not None:
             from custom_traffic.builder import build_workload
@@ -412,7 +347,6 @@ class PhaseExtendEnv(gym.Env):
         return build_scenario(config)
 
     def _start_sumo(self) -> None:
-        import traci
         # Two tries, rebuilding the inputs in between - see the note in
         # rl/phase_environment.py.
         for attempt in (1, 2):

@@ -1,42 +1,6 @@
-"""
-IntelliSignal
-evaluation/select_profile_model.py
+"""Choose checkpoints, ensembles and a fixed plan by validation delay.
 
-Choosing the model for a timing profile from every seed that was trained,
-and measuring it against a baseline that is as strong as a fixed plan gets.
-
-    python evaluation/select_profile_model.py --profile standard \\
-        --runs output/indian_20261125/runs --out output/selection
-
-Why this exists
----------------
-`compare_profiles.py` compares two hand-picked checkpoints with a fixed plan
-found by one pass of coordinate descent, on one SUMO seed per workload. That
-was enough to show the idea worked. It is not enough to pick a model from
-twenty runs, for three reasons this script addresses:
-
-1. **The baseline has to be the best fixed plan, not a good one.** One pass
-   of coordinate descent from (15, 15) stops at the first plan neither
-   single-axis move improves. Here EVERY north-south / east-west pair on
-   the profile's menu is measured on the validation split, so "the DQN
-   beats tuned fixed time" means it beats the best of all sixty-four.
-
-2. **One seed per workload is one draw.** Every measurement here is the
-   mean over several SUMO seeds per workload.
-
-3. **Twenty runs need a declared rule.** Each run's own `best.pt` is
-   re-scored on the validation split under identical conditions, the
-   leading runs of each family are also tried as an averaged ensemble, and
-   the lowest validation delay wins - decided before the test split is
-   touched. The test split is then measured once, for the winner and the
-   baselines.
-
-The selection metric is the project's honest one: mean total delay per
-REQUESTED vehicle (time lost on the road plus time kept waiting to enter),
-from SUMO's own trip information.
-
-Everything is run through `evaluation/harness.py`, in parallel worker
-processes, and every row is written out so the result can be re-derived.
+Measure the frozen choices on paired test schedules and save individual runs.
 """
 
 from __future__ import annotations
@@ -50,7 +14,7 @@ import statistics
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -63,9 +27,7 @@ _WORKLOADS: Dict[Tuple[str, float], list] = {}
 _POLICIES: Dict[Tuple[str, ...], Any] = {}
 
 
-# ---------------------------------------------------------------------------
 # Worker side
-# ---------------------------------------------------------------------------
 def _workloads(split_name: str, duration_s: float, holdout: bool = False):
     from training.workload_library import split
 
@@ -147,9 +109,7 @@ def _measure(task: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-# ---------------------------------------------------------------------------
 # Coordinator side
-# ---------------------------------------------------------------------------
 def run_tasks(tasks: List[Dict[str, Any]], workers: int,
               label: str = "", quiet: bool = False) -> List[Dict[str, Any]]:
     """Run every task, in parallel, and return their rows."""
@@ -298,7 +258,6 @@ def paired(candidate: Dict[str, Any], baseline: Dict[str, Any]
     }
 
 
-# ---------------------------------------------------------------------------
 def discover_runs(runs_dir: str) -> List[Dict[str, Any]]:
     """Every finished training run under `runs_dir` that has a best.pt."""
     found = []
@@ -400,7 +359,7 @@ def select(profile_name: str = "standard",
 
     all_rows: List[Dict[str, Any]] = []
 
-    # ---- 1. every fixed plan on the menu, on validation ---------------
+    # 1. every fixed plan on the menu, on validation
     say("\n[1/5] every fixed plan on the menu ({} x {}) on VALIDATION".format(
         len(menu), len(menu)))
     tasks = []
@@ -426,7 +385,7 @@ def select(profile_name: str = "standard",
             row["ns"], row["ew"], row["delay"]))
     best_by_waiting = min(grid, key=lambda row: row["waiting"])
 
-    # ---- 2. every run's best.pt, re-scored on validation --------------
+    # 2. every run's best.pt, re-scored on validation
     say("\n[2/5] every trained run re-scored on VALIDATION")
     tasks = []
     for run in runs:
@@ -446,7 +405,7 @@ def select(profile_name: str = "standard",
                 run["validation"]["delay"], run["validation"]["waiting"],
                 "yes" if run["validation"]["all_compliant"] else "NO"))
 
-    # ---- 3. ensembles of the leading runs of each family --------------
+    # 3. ensembles of the leading runs of each family
     say("\n[3/5] averaged ensembles of the leading runs, on VALIDATION")
     ensembles: List[Dict[str, Any]] = []
     tasks = []
@@ -475,7 +434,7 @@ def select(profile_name: str = "standard",
             ensemble["validation"]["delay"],
             ensemble["validation"]["waiting"]))
 
-    # ---- 4. the declared rule ------------------------------------------
+    # 4. the declared rule
     contenders = (
         [{"name": run["name"], "kind": "single", "candidate": run["candidate"],
           "paths": [run["path"]], "members": [run["name"]],
@@ -495,7 +454,7 @@ def select(profile_name: str = "standard",
     say("  best fixed  ns {:g} / ew {:g}    {:.2f} s".format(
         best_fixed["ns"], best_fixed["ew"], best_fixed["delay"]))
 
-    # ---- 5. the test split, once ---------------------------------------
+    # 5. the test split, once
     say("\n[5/5] the TEST split, measured once")
     report = [
         ("selected model", "model", {"paths": winner["paths"]}),
@@ -572,7 +531,7 @@ def select(profile_name: str = "standard",
             .format(versus["relative_change_percent"], versus["wins"],
                     versus["of"], versus["worst"])))
 
-    # ---- by approach ---------------------------------------------------
+    # by approach
     # A junction-wide mean can be held up by starving one arm, so the
     # same controllers are shown again arm by arm. `gap` is the spread
     # between the best- and worst-served approach: the number that makes
@@ -606,7 +565,7 @@ def select(profile_name: str = "standard",
                     cells.get(a, {}).get("completed", 0),
                     cells.get(a, {}).get("requested", 0)) for a in arms)))
 
-    # ---- by traffic pattern --------------------------------------------
+    # by traffic pattern
     names = test_table[0].get("per_workload_name", []) if test_table else []
     if names:
         say("")
@@ -689,7 +648,6 @@ def select(profile_name: str = "standard",
     return result
 
 
-# ---------------------------------------------------------------------------
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", default="standard")

@@ -1,31 +1,17 @@
-"""Tests for promoting and loading a duration-choosing model.
-
-The project has promoted a model against a mislabelled baseline once already
-(`output/dqn_stage4_20261120/CORRECTION.md`). These tests pin the two guards
-that would have caught it:
-
-  * a promotion is refused unless the recorded measurement actually shows the
-    model beating its fixed-time baseline
-  * a promoted checkpoint is refused at load time if the file no longer
-    matches the sha256 that was promoted
-"""
+"""Check promotion criteria, observation contracts and checkpoint integrity."""
 
 import json
 import os
-import shutil
-import sys
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import agents.phase_dqn_agent as phase_agent  # noqa: E402
-from agents.phase_dqn_agent import (PhaseDQNAgent,  # noqa: E402
+import agents.phase_dqn_agent as phase_agent
+from agents.phase_dqn_agent import (PhaseDQNAgent,
                                     PhaseModelError, REGISTRY_SECTION)
-from evaluation.promote_phase_model import (main as promote_main,  # noqa: E402
+from evaluation.promote_phase_model import (main as promote_main,
                                             read_measurement, sha256_of)
-from rl.phase_state import OBSERVATION_SIZE, PhaseStateExtractor  # noqa: E402
+from rl.phase_state import OBSERVATION_SIZE, PhaseStateExtractor
 
 
 @pytest.fixture
@@ -66,7 +52,6 @@ def results_file(path, learned, baseline):
     return str(path)
 
 
-# ---------------------------------------------------------------------------
 def test_a_model_that_beats_its_baseline_is_registered(sandbox):
     result = results_file(sandbox["root"] / "r.json", 5.151, 5.754)
     promote_main(["--scenario", "heavy", "--model", str(sandbox["model"]),
@@ -126,7 +111,6 @@ def test_the_baseline_is_found_whatever_the_plan_is_called(tmp_path):
     assert measurement["baseline_mean_waiting_time"] == 2.761
 
 
-# ---------------------------------------------------------------------------
 def test_a_registered_model_loads_with_its_menu_and_scales(sandbox):
     result = results_file(sandbox["root"] / "r.json", 5.151, 5.754)
     promote_main(["--scenario", "heavy", "--model", str(sandbox["model"]),
@@ -168,7 +152,6 @@ def test_a_registered_but_missing_file_says_so(sandbox):
         phase_agent.load_registered_phase_model("heavy")
 
 
-# ---------------------------------------------------------------------------
 def test_the_real_registry_has_both_scenarios_promoted():
     """The models this work promoted are registered and loadable.
 
@@ -191,9 +174,7 @@ def test_the_real_registry_has_both_scenarios_promoted():
         assert os.path.isfile(os.path.join(root, record["path"])), record["path"]
 
 
-# ===========================================================================
 # The profile registry: the section the product actually reads
-# ===========================================================================
 @pytest.fixture
 def profile_sandbox(tmp_path, monkeypatch):
     """A `profile_models` registry holding two real checkpoints."""

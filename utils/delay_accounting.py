@@ -1,52 +1,5 @@
-"""
-IntelliSignal
-utils/delay_accounting.py
-
-Honest delay accounting, from SUMO's own trip information.
-
-Why the existing metric is not enough
--------------------------------------
-`utils/metrics.py` reports
-
-    average_waiting_time = sum of accumulated waiting / vehicles SEEN
-
-A vehicle that SUMO never managed to insert is in neither the numerator
-nor the denominator. It simply is not there. So a controller that blocks
-the entrance of a saturated lane is rewarded twice: the vehicles it keeps
-out contribute no waiting, and they do not dilute the average either.
-
-Measured on a 528-vehicle custom workload, the learned controller left 41
-vehicles un-inserted and none of their delay appeared anywhere in its
-score. The result did not flip - it lost on waiting as well - but the hole
-is structural, and it grows exactly when a controller is behaving worst.
-
-What this module adds
----------------------
-It does **not** change `average_waiting_time`. That field keeps its
-meaning so every historical number stays comparable. It adds a second,
-versioned set of fields computed from SUMO's `tripinfo` output:
-
-    requested                 vehicles the demand asked for
-    entered / completed       what SUMO managed
-    waiting_to_enter          requested but never inserted
-    mean_stopped_waiting      per entered vehicle (the historical measure)
-    mean_time_loss            per entered vehicle - time lost against a
-                              free-flow trip. A SUPERSET of stopped
-                              waiting, so the two are never added together
-    mean_insertion_delay      per requested vehicle, including vehicles
-                              that never entered at all
-    mean_total_delay          per requested vehicle: time loss plus
-                              insertion delay, which are disjoint
-
-The last one is the number a comparison should lead with, because it is
-the only one a controller cannot improve by refusing vehicles.
-
-Not double-counting
--------------------
-SUMO's `timeLoss` already contains the time a vehicle spent stopped, so
-`timeLoss + waitingTime` would charge standing still twice. `departDelay`
-is disjoint from both: it is time before the vehicle existed on the
-network. Only those two are summed.
+"""Compute delay per requested vehicle from SUMO trip records. Include unfinished
+trips and time spent waiting to enter the network.
 """
 
 from __future__ import annotations
@@ -91,7 +44,6 @@ def enable_tripinfo(sumocfg_path: str, output_path: str) -> str:
     return output_path
 
 
-# ---------------------------------------------------------------------------
 def read_tripinfo(path: str) -> List[Dict[str, float]]:
     """Every trip SUMO recorded, finished or not, as plain dictionaries.
 
@@ -129,7 +81,6 @@ def read_tripinfo(path: str) -> List[Dict[str, float]]:
     return trips
 
 
-# ---------------------------------------------------------------------------
 def _empty_approach() -> Dict[str, float]:
     """A fresh per-approach row. One place, so the two call sites agree."""
     return {"requested": 0, "entered": 0, "completed": 0,
@@ -230,7 +181,7 @@ def account(trips: List[Dict[str, float]], scheduled_departures: List[float],
             row = by_approach.setdefault(arm, _empty_approach())
             row["waiting_to_enter"] += 1
             row["total_delay_s"] += max(float(run_end_s) - when, 0.0)
-        for arm, row in by_approach.items():
+        for row in by_approach.values():
             row["requested"] = row["entered"] + row["waiting_to_enter"]
             row["total_delay_s"] = round(row["total_delay_s"], 2)
             row["stopped_waiting_s"] = round(row["stopped_waiting_s"], 2)
@@ -290,7 +241,6 @@ def account(trips: List[Dict[str, float]], scheduled_departures: List[float],
     }
 
 
-# ---------------------------------------------------------------------------
 def cross_check(accounting: Dict[str, Any], collector_summary: Dict[str, Any]
                 ) -> Dict[str, Any]:
     """Compare the trip-info accounting with the live collector.

@@ -1,90 +1,30 @@
-"""
-IntelliSignal - Stage 2
-rl/environment.py
-
-The Gymnasium-compatible reinforcement-learning environment.
-
-    SUMO -> TraCI -> Gymnasium environment -> observation / reward
-                                   ^                      |
-                                   +------ action --------+
-
-It drives the SAME four-way intersection, the SAME two traffic scenarios and
-the SAME network as Stage 1. Nothing about the road, the demand or the Stage 1
-results is changed: the scenario files are read with the Stage 1 loader and
-the SUMO inputs are generated with the Stage 1 builder.
-
-**There is no agent in this file.** No neural network, no replay buffer, no
-training. Stage 2 produces the environment a DQN will plug into later; the
-DQN itself is a later stage.
-
-Episode structure
------------------
-    reset()   starts a fresh SUMO process and returns the first observation
-    step(a)   advances SUMO by `decision_interval` seconds under action `a`
-              and returns (observation, reward, terminated, truncated, info)
-    close()   shuts SUMO down
-
-An episode is truncated after `episode_duration` simulated seconds (1800 s by
-default, the same length as the Stage 1 runs). It terminates early only if
-SUMO reports that no vehicle is left and none is expected.
-
-Why the Stage 1 files are not overwritten
------------------------------------------
-The environment builds its SUMO inputs under the scenario name
-"<scenario>_rl", so it writes sumo/routes/moderate_rl.rou.xml rather than
-sumo/routes/moderate.rou.xml. The Stage 1 scenario files, results and plots
-are never touched.
-
-Stage 3 additions (all optional, nothing changed for Stage 2 callers)
----------------------------------------------------------------------
-`step_callback`     called once after every single simulated second, while
-                    the decision interval is being run. Stage 3 uses it to
-                    let the Stage 1 `MetricsCollector` measure a DQN run with
-                    exactly the code that measured the fixed-time baseline.
-`connection`        the live TraCI connection object, so that collector can
-                    read the same simulation.
-`extra_sumo_args`   extra command-line options for SUMO, used only to quieten
-                    its end-of-run report during long training runs.
-`episode_scenario_config()`
-                    the scenario-to-episode transformation, lifted out of
-                    `_start_sumo` so the fixed-time comparison run can build
-                    byte-identical SUMO inputs. The observation, the action,
-                    the reward and the safety rules are untouched.
-"""
+"""Gymnasium environment for a SUMO junction with keep/switch actions."""
 
 from __future__ import annotations
 
 import copy
-import os
-import sys
 from typing import Any, Dict, Optional, Tuple
 
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from rl.action import (ACTION_KEEP, ACTION_NAMES, ACTION_SWITCH,  # noqa: E402
-                       NUM_ACTIONS, PHASE_NAMES, PHASE_NS, ActionController)
-from rl.config import load_rl_config                              # noqa: E402
-from rl.reward import RewardFunction                              # noqa: E402
-from rl.state import (APPROACH_ORDER, OBSERVATION_SIZE,           # noqa: E402
+from rl.action import (ACTION_NAMES, NUM_ACTIONS, PHASE_NAMES, PHASE_NS, ActionController)
+from rl.config import load_rl_config
+from rl.reward import RewardFunction
+from rl.state import (APPROACH_ORDER, OBSERVATION_SIZE,
                       StateExtractor)
-from simulation.run_simulation import (prepare_sumo_imports,      # noqa: E402
+from simulation.run_simulation import (prepare_sumo_imports,
                                        sumo_binary)
-from utils.config_loader import load_config                       # noqa: E402
-from utils.scenario_builder import TLS_ID, build_scenario         # noqa: E402
-from utils.sumo_launch import start_sumo  # noqa: E402
+from utils.config_loader import load_config
+from utils.scenario_builder import TLS_ID, build_scenario
+from utils.sumo_launch import start_sumo
 
 # Scenario files built for the RL environment get this suffix, so the Stage 1
 # generated files are never overwritten.
 RL_SUFFIX = "_rl"
 
 
-# ---------------------------------------------------------------------------
 def episode_scenario_config(scenario_config: Dict[str, Any], scenario: str,
                             episode_duration: float, decision_interval: float,
                             seed: int) -> Dict[str, Any]:
@@ -121,7 +61,6 @@ class IntelliSignalEnv(gym.Env):
 
     metadata = {"render_modes": ["human"], "render_fps": 1}
 
-    # ------------------------------------------------------------------
     def __init__(self, scenario: str = "moderate",
                  episode_duration: Optional[float] = None,
                  render_mode: Optional[str] = None,
@@ -187,12 +126,12 @@ class IntelliSignalEnv(gym.Env):
         )
         self.reward_fn = RewardFunction(**reward_cfg)
 
-        # --- Gymnasium spaces -----------------------------------------
+        # Gymnasium spaces
         self.observation_space = spaces.Box(
             low=0.0, high=1.0, shape=(OBSERVATION_SIZE,), dtype=np.float32)
         self.action_space = spaces.Discrete(NUM_ACTIONS)
 
-        # --- episode state --------------------------------------------
+        # episode state
         self._conn = None
         self._label = "intellisignal_rl_{}_{}".format(scenario, id(self))
         self._decision = 0
@@ -203,9 +142,7 @@ class IntelliSignalEnv(gym.Env):
         self._closed_cleanly = True
         self._cumulative_reward = 0.0
 
-    # ==================================================================
     # Gymnasium API
-    # ==================================================================
     def reset(self, *, seed: Optional[int] = None,
               options: Optional[Dict[str, Any]] = None
               ) -> Tuple[np.ndarray, Dict[str, Any]]:
@@ -236,7 +173,6 @@ class IntelliSignalEnv(gym.Env):
         info = self._build_info(raw, reward_parts=None, action_info=None)
         return observation, info
 
-    # ------------------------------------------------------------------
     def step(self, action: int
              ) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
         """Apply one decision and advance SUMO by one decision interval."""
@@ -252,7 +188,7 @@ class IntelliSignalEnv(gym.Env):
         effective_action, action_info = self.controller.resolve(action)
         plan = self.controller.plan(effective_action)
 
-        # --- run the interval, sampling every simulated second ---------
+        # run the interval, sampling every simulated second
         samples = []
         for state, steps in plan:
             self._conn.trafficlight.setRedYellowGreenState(TLS_ID, state)
@@ -277,7 +213,7 @@ class IntelliSignalEnv(gym.Env):
         observation = self.state_extractor.observe(
             raw, self.controller.phase, self.controller.green_elapsed)
 
-        # --- episode end ----------------------------------------------
+        # episode end
         no_traffic_left = self._conn.simulation.getMinExpectedNumber() <= 0
         terminated = bool(no_traffic_left)
         if self.clearance_outside_interval:
@@ -295,7 +231,6 @@ class IntelliSignalEnv(gym.Env):
 
         return observation, float(reward), terminated, truncated, info
 
-    # ------------------------------------------------------------------
     def close(self) -> None:
         """Shut SUMO down. Safe to call more than once."""
         if self._conn is not None:
@@ -306,7 +241,6 @@ class IntelliSignalEnv(gym.Env):
             finally:
                 self._conn = None
 
-    # ------------------------------------------------------------------
     def render(self):
         """Rendering is done by sumo-gui itself.
 
@@ -315,9 +249,7 @@ class IntelliSignalEnv(gym.Env):
         """
         return None
 
-    # ==================================================================
     # internals
-    # ==================================================================
     @property
     def connection(self):
         """The live TraCI connection, or None when SUMO is not running.
@@ -327,15 +259,12 @@ class IntelliSignalEnv(gym.Env):
         """
         return self._conn
 
-    # ------------------------------------------------------------------
     def _after_simulation_step(self) -> None:
         """Run the per-second hook, if one was installed."""
         if self.step_callback is not None:
             self.step_callback()
 
-    # ------------------------------------------------------------------
     def _start_sumo(self) -> None:
-        import traci
 
         # Build the SUMO inputs under a separate name so that the Stage 1
         # generated files stay exactly as they are.
@@ -357,7 +286,6 @@ class IntelliSignalEnv(gym.Env):
         self._conn = start_sumo(cmd, label=self._label)
         self._closed_cleanly = True
 
-    # ------------------------------------------------------------------
     @staticmethod
     def _average(samples) -> Dict[str, Dict[str, float]]:
         """Mean queue and waiting time per approach over a decision interval."""
@@ -368,7 +296,6 @@ class IntelliSignalEnv(gym.Env):
             waiting[approach] = sum(s["waiting"][approach] for s in samples) / count
         return {"queues": queues, "waiting": waiting}
 
-    # ------------------------------------------------------------------
     def _build_info(self, raw, reward_parts, action_info,
                     averaged=None) -> Dict[str, Any]:
         """The debugging / evaluation information returned with every step."""
@@ -405,7 +332,6 @@ class IntelliSignalEnv(gym.Env):
             info["interval_mean_waiting"] = reward_parts["total_waiting_time"]
         return info
 
-    # ------------------------------------------------------------------
     def __del__(self):
         try:
             self.close()

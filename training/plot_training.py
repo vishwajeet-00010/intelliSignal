@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 3
-training/plot_training.py
-
-Draws the training curves from a training history CSV.
+"""Draws the training curves from a training history CSV.
 
     python training/plot_training.py --scenario moderate --seed 42
 
@@ -31,7 +27,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from typing import List, Optional
+from typing import List
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -118,7 +114,7 @@ def plot_training_history(csv_path: str, output_dir: str = None,
 
     written: List[str] = []
 
-    # --- one file per curve ------------------------------------------
+    # one file per curve
     short = {"total_reward": "reward", "loss": "loss", "epsilon": "epsilon",
              "average_queue_length": "queue", "average_waiting_time": "waiting"}
     for column, title, ylabel, colour in CURVES:
@@ -135,7 +131,7 @@ def plot_training_history(csv_path: str, output_dir: str = None,
             written.append(path)
         plt.close(figure)
 
-    # --- one overview sheet -------------------------------------------
+    # one overview sheet
     figure, axes = plt.subplots(3, 2, figsize=(13, 11))
     flat = axes.flatten()
     for index, (column, title, ylabel, colour) in enumerate(CURVES):
@@ -160,7 +156,6 @@ def plot_training_history(csv_path: str, output_dir: str = None,
     return written
 
 
-# ===========================================================================
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Draw the DQN training curves from a training history CSV.")

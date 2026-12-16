@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 1
-tests/test_simulation.py
-
-Tests for the Stage 1 simulation foundation. They check the things the
+"""Tests for the Stage 1 simulation foundation. They check the things the
 project actually depends on:
 
   * the scenario configuration files load and are validated
@@ -21,18 +17,13 @@ Run with:
 from __future__ import annotations
 
 import os
-import sys
 import xml.etree.ElementTree as ET
 
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from utils import config_loader                                    # noqa: E402
-from utils.config_loader import ConfigError, cycle_time, load_config  # noqa: E402
-from utils.scenario_builder import (INCOMING_LANES, NETWORK_FILE,   # noqa: E402
+from utils import config_loader
+from utils.config_loader import PROJECT_ROOT, ConfigError, cycle_time, load_config
+from utils.scenario_builder import (INCOMING_LANES, NETWORK_FILE,
                                     TLS_ID, TLS_PROGRAM_ID, build_scenario)
 
 SCENARIOS = ["moderate", "heavy"]

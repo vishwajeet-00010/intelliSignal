@@ -1,21 +1,4 @@
-"""
-IntelliSignal - Dashboard
-dashboard/custom_form.py
-
-The Custom Traffic page: describe the traffic, see exactly what will run.
-
-The page has two halves and they are always in this order:
-
-    1. the form      - only the lanes the user selected, nothing else
-    2. the preview   - the resolved workload, with generated values marked
-
-The preview is not a summary of the form. It is the object that gets
-simulated: `custom_traffic/builder.py` writes one `<vehicle>` element per row
-behind it, so what the preview promises and what SUMO runs are the same
-thing. That is why Run is disabled until a preview exists, and why
-navigating away and coming back does not quietly re-resolve: the workload is
-held in session state until the user edits something or presses Regenerate.
-"""
+"""Collect lane inputs and preview the resolved custom traffic."""
 
 from __future__ import annotations
 
@@ -34,7 +17,6 @@ from dashboard import state
 SOURCE_MARK = {FROM_USER: "", FROM_AUTO: " ·auto", FROM_DERIVED: " ·derived"}
 
 
-# ---------------------------------------------------------------------------
 def _spec() -> CustomSpec:
     raw = state.get("custom_spec")
     if isinstance(raw, dict):
@@ -81,7 +63,6 @@ def _number(label: str, key: str, value, *, minimum=0.0, maximum=None,
     return int(round(number)) if integer else number
 
 
-# ---------------------------------------------------------------------------
 #: The junction the product models. The form no longer offers the older
 #: single-car scenarios: they exist as historical evidence, and traffic
 #: built here is always the Indian fleet with real startup lost time.
@@ -217,7 +198,6 @@ def render_form() -> CustomSpec:
     return spec
 
 
-# ---------------------------------------------------------------------------
 def render_actions(spec: CustomSpec) -> None:
     """Resolve / Regenerate, and the issue list."""
     st.write("")
@@ -259,7 +239,6 @@ def _resolve_into_state(spec: CustomSpec, bump: bool) -> None:
     st.rerun()
 
 
-# ---------------------------------------------------------------------------
 def render_preview(workload) -> None:
     """The resolved workload, exactly as it will be simulated."""
     import pandas as pd

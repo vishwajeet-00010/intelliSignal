@@ -5,22 +5,15 @@ the number of decisions instead of by the number of switches the safety layer
 actually allows.
 """
 
-import os
-import sys
-
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from evaluation.gates import (  # noqa: E402
+from evaluation.gates import (
     SWITCH_SATURATION_THRESHOLD, decisions_blocked_after_switch,
     max_possible_switches, switch_saturation, switch_saturation_for_rows,
     switch_saturation_gate, timings_from_row)
 
 
-# ---------------------------------------------------------------------------
 # The ceiling itself
-# ---------------------------------------------------------------------------
 def test_one_decision_is_blocked_with_project_settings():
     # 5 s cadence, 4 s yellow: a switch leaves 1 s served, below min_green 5 s.
     assert decisions_blocked_after_switch(5, 4, 0, 5) == 1
@@ -56,9 +49,7 @@ def test_ceiling_rejects_negative_decisions():
         max_possible_switches(-1)
 
 
-# ---------------------------------------------------------------------------
 # The ratio
-# ---------------------------------------------------------------------------
 def test_switching_at_every_opportunity_saturates_at_one():
     assert switch_saturation(180, 360) == pytest.approx(1.0)
 
@@ -89,9 +80,7 @@ def test_an_unsaturated_policy_scores_below_the_threshold():
     assert switch_saturation(120, 360) == pytest.approx(2.0 / 3.0)
 
 
-# ---------------------------------------------------------------------------
 # Row handling
-# ---------------------------------------------------------------------------
 def test_a_row_overrides_the_fallback_timings():
     row = {"decision_interval": 10, "yellow_time": 4, "min_green": 10}
     timings = timings_from_row(row, fallback={"decision_interval": 5})
@@ -115,9 +104,7 @@ def test_empty_rows_score_zero_rather_than_dividing_by_zero():
     assert switch_saturation_for_rows([]) == 0.0
 
 
-# ---------------------------------------------------------------------------
 # The gate row
-# ---------------------------------------------------------------------------
 def test_gate_fails_a_saturated_policy():
     rows = [{"switch_count": 171.0, "decisions": 360}]
     gate = switch_saturation_gate(rows)

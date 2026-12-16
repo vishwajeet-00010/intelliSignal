@@ -19,14 +19,9 @@ Serving the clearance outside the interval makes greens whole multiples of the
 interval, so a one-second interval becomes legal and 7/6 becomes expressible.
 """
 
-import os
-import sys
-
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from rl.action import (ACTION_KEEP, ACTION_SWITCH,  # noqa: E402
+from rl.action import (ACTION_KEEP, ACTION_SWITCH,
                        ActionController)
 
 YELLOW = 4.0
@@ -48,9 +43,7 @@ def green_ladder(ctrl, count=8):
     return ladder
 
 
-# ---------------------------------------------------------------------------
 # The default is unchanged
-# ---------------------------------------------------------------------------
 def test_default_keeps_the_clearance_inside_the_interval():
     ctrl = controller(5, 5, outside=False)
     assert ctrl.clearance_outside_interval is False
@@ -69,9 +62,7 @@ def test_default_switch_plan_fills_exactly_one_interval():
     assert sum(steps for _, steps in plan) == 5
 
 
-# ---------------------------------------------------------------------------
 # The new mode
-# ---------------------------------------------------------------------------
 def test_clearance_outside_allows_an_interval_shorter_than_the_clearance():
     ctrl = controller(1, 5, outside=True)
     assert ctrl.clearance_outside_interval is True
@@ -140,9 +131,7 @@ def test_the_two_directions_can_differ_by_one_second():
     assert completed == [7.0, 6.0, 7.0, 6.0]
 
 
-# ---------------------------------------------------------------------------
 # Configuration
-# ---------------------------------------------------------------------------
 def test_config_defaults_to_the_old_behaviour():
     from rl.config import DEFAULTS
     assert DEFAULTS["environment"]["clearance_outside_interval"] is False

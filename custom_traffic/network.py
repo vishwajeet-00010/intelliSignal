@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-custom_traffic/network.py
-
-What the road itself allows.
+"""What the road itself allows.
 
 Custom traffic lets a user describe demand lane by lane, so the form has to
 know which movements each lane can actually make. That is a property of the
@@ -70,7 +66,6 @@ LANE_SPEED_MPS: float = _read_lane_speed()
 LANE_SPEED_KMH: float = round(LANE_SPEED_MPS * 3.6, 1)
 
 
-# ---------------------------------------------------------------------------
 def lane_id(approach: str, lane: int) -> str:
     """The SUMO lane id, e.g. ("north", 0) -> "N2C_0"."""
     if approach not in MOVEMENTS:
@@ -122,7 +117,6 @@ def mps_to_kmh(mps: float) -> float:
     return float(mps) * 3.6
 
 
-# ---------------------------------------------------------------------------
 def verify_against_network() -> List[str]:
     """Check `LANE_MOVEMENTS` still matches the network file.
 

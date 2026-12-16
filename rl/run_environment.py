@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 2
-rl/run_environment.py
-
-Manual demonstration of the reinforcement-learning environment.
+"""Manual demonstration of the reinforcement-learning environment.
 
 **This script does not train anything.** There is no agent, no neural network
 and no learning. It drives the environment with a simple, chosen sequence of

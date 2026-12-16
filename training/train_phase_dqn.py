@@ -73,7 +73,6 @@ HISTORY_COLUMNS = [
 ]
 
 
-# ---------------------------------------------------------------------------
 def run_episode(env, agent, epsilon: Optional[float],
                 schedule=None, global_step: int = 0, n_step: int = 1,
                 learn: bool = True, seed: Optional[int] = None,
@@ -176,12 +175,10 @@ def run_episode(env, agent, epsilon: Optional[float],
     return summary, global_step
 
 
-# ---------------------------------------------------------------------------
 def collector_factory(env):
     return MetricsCollector(step_length=env.step_length, conn=env.connection)
 
 
-# ---------------------------------------------------------------------------
 def evaluate(agent, env, seeds: Sequence[int]) -> Dict[str, Any]:
     """Greedy rollouts on held-out seeds, measured with MetricsCollector."""
     waits, throughputs, queues, greens = [], [], [], []
@@ -203,7 +200,6 @@ def evaluate(agent, env, seeds: Sequence[int]) -> Dict[str, Any]:
     }
 
 
-# ---------------------------------------------------------------------------
 def pin_threads(threads: int = 1) -> None:
     """Keep one training process on one core's worth of linear algebra.
 
@@ -410,7 +406,6 @@ def train(scenario: str = "heavy", episodes: int = 200, seed: int = 42,
         env.cleanup_generated_inputs()
 
 
-# ---------------------------------------------------------------------------
 def _write_history(history, path: str) -> str:
     with open(path, "w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=HISTORY_COLUMNS,
@@ -426,7 +421,6 @@ def _write_json(payload, path: str) -> str:
     return path
 
 
-# ---------------------------------------------------------------------------
 def parse_numbers(text: str) -> List[float]:
     values: List[float] = []
     for chunk in str(text).split(","):

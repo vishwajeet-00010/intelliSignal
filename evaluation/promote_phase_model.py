@@ -1,32 +1,4 @@
-"""
-IntelliSignal
-evaluation/promote_phase_model.py
-
-Registers a duration-choosing checkpoint as the promoted model for a scenario.
-
-    python evaluation/promote_phase_model.py --scenario heavy \
-        --model output/run/models/best.pt \
-        --result output/run/final_table.json \
-        --note "beat the tuned fixed plan on seeds 6101-6120"
-
-What promotion means here
--------------------------
-It writes an entry under `phase_duration_models` in
-`models/active_models.json` holding the path, the sha256 of the exact file
-measured, the duration menu, the observation contract the policy was trained
-with, and the measurement that justified the promotion.
-
-It is deliberately NOT written into `active_models`. That section is read by
-`agents/dqn_agent.py` and the dashboard, both of which expect a KEEP/SWITCH
-checkpoint whose observation contract carries a `decision_interval`. A
-duration-menu model there would not be a promotion, it would be a crash.
-
-A promotion is refused unless the recorded measurement actually shows the
-model beating its fixed-time baseline. The project has promoted a model on a
-mislabelled baseline once already (see
-`output/dqn_stage4_20261120/CORRECTION.md`); the gate is cheap and that
-mistake was not.
-"""
+"""Register a per-scenario duration model with its hash and fixed-time comparison."""
 
 from __future__ import annotations
 

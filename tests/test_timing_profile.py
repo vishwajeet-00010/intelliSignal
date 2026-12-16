@@ -12,28 +12,21 @@ What these protect:
     emit the shortest green on its menu regardless of the traffic
 """
 
-import os
-import sys
-
 import numpy as np
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from rl.phase_action import (DEFAULT_DURATIONS, PHASE_EW,  # noqa: E402
+from rl.phase_action import (DEFAULT_DURATIONS, PHASE_EW,
                              PHASE_NS, PhaseDurationController)
-from rl.phase_extend_env import END, EXTEND, extension_ladder  # noqa: E402
-from rl.phase_state import (OBSERVATION_LABELS,  # noqa: E402
+from rl.phase_extend_env import extension_ladder
+from rl.phase_state import (OBSERVATION_LABELS,
                             PhaseStateExtractor, SATURATION_CLIP,
                             SATURATION_SOFT, extractor_from_contract)
-from rl.timing_profile import (PROFILES, RESPONSIVE, STANDARD,  # noqa: E402
+from rl.timing_profile import (PROFILES, RESPONSIVE, STANDARD,
                                TimingProfile, compatible, get_profile,
                                profile_for_durations)
 
 
-# ===========================================================================
 # The profiles themselves
-# ===========================================================================
 def test_both_profiles_are_self_consistent():
     for name, profile in PROFILES.items():
         assert profile.durations[0] >= profile.min_green, name
@@ -90,9 +83,7 @@ def test_an_old_short_green_model_is_not_compatible_with_the_new_profile():
     assert compatible(standard, standard.durations)
 
 
-# ===========================================================================
 # The red limit
-# ===========================================================================
 def test_the_red_limit_can_never_bind_under_the_standard_profile():
     """Stated with its arithmetic, because a rule that never fires must
     not be presented as an improvement."""
@@ -147,9 +138,7 @@ def test_without_a_profile_nothing_is_constrained():
     assert info["intervention"] == ""
 
 
-# ===========================================================================
 # Compliance and truncation
-# ===========================================================================
 def test_a_truncated_phase_is_not_counted_as_a_short_green():
     profile = get_profile(STANDARD)
     controller = PhaseDurationController(profile=profile, yellow_time=4.0)
@@ -197,9 +186,7 @@ def test_red_is_measured_from_entering_red_to_the_next_green():
     assert record["within_limit"] is True
 
 
-# ===========================================================================
 # Candidate B's ladder
-# ===========================================================================
 def test_the_extension_ladder_starts_at_the_minimum_and_stops_at_the_maximum():
     ladder = extension_ladder(get_profile(STANDARD), 3.0)
     assert ladder[0] == 15.0
@@ -214,9 +201,7 @@ def test_a_short_decision_interval_is_not_a_short_green():
         "asking a question every 3 s must not make a 3 s green reachable")
 
 
-# ===========================================================================
 # The observation that caused the regression
-# ===========================================================================
 def _raw(queue_per_approach: float, waiting: float = 0.0):
     queues = {a: float(queue_per_approach)
               for a in ("north", "east", "south", "west")}
@@ -285,9 +270,7 @@ def test_the_contract_carries_the_version():
     assert contract["saturation"] == SATURATION_SOFT
 
 
-# ===========================================================================
 # The Indian fleet, and why 15 s is the minimum
-# ===========================================================================
 def test_the_indian_fleet_is_a_mix_not_one_car():
     from custom_traffic.fleet import INDIAN_URBAN_FLEET, mean_pcu
 

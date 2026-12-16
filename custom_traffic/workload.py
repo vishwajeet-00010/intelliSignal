@@ -1,8 +1,4 @@
-"""
-IntelliSignal
-custom_traffic/workload.py
-
-The resolved workload: every value decided, and a vehicle list to prove it.
+"""The resolved workload: every value decided, and a vehicle list to prove it.
 
 This is what the preview shows and what SUMO runs. There is no second
 interpretation step between them - `custom_traffic/builder.py` writes one
@@ -32,7 +28,7 @@ import json
 import os
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from custom_traffic.network import lane_label, mps_to_kmh
 from utils.config_loader import PROJECT_ROOT
@@ -138,12 +134,10 @@ class ResolvedWorkload:
     notes: List[str] = field(default_factory=list)
     created_at: str = ""
 
-    # ------------------------------------------------------------------
     def __post_init__(self) -> None:
         if not self.created_at:
             self.created_at = datetime.now().isoformat(timespec="seconds")
 
-    # ------------------------------------------------------------------
     @property
     def total_vehicles(self) -> int:
         return len(self.vehicles)
@@ -190,7 +184,6 @@ class ResolvedWorkload:
         return round(sum(pcu.get(v.vehicle_class, 1.0)
                          for v in self.vehicles), 1)
 
-    # ------------------------------------------------------------------
     def signature(self) -> Dict[str, Any]:
         """Everything that changes the simulation, and nothing that does not.
 
@@ -220,7 +213,6 @@ class ResolvedWorkload:
                              separators=(",", ":"))
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
-    # ------------------------------------------------------------------
     def schedule(self) -> List[List[Any]]:
         """The traffic itself: which vehicle, where, when, going where.
 
@@ -251,7 +243,6 @@ class ResolvedWorkload:
         payload = json.dumps(self.schedule(), separators=(",", ":"))
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
-    # ------------------------------------------------------------------
     def to_dict(self) -> Dict[str, Any]:
         return {
             "workload_id": self.workload_id,
@@ -285,7 +276,6 @@ class ResolvedWorkload:
             created_at=data.get("created_at", ""),
         )
 
-    # ------------------------------------------------------------------
     def save(self, directory: str = WORKLOAD_DIR) -> str:
         os.makedirs(directory, exist_ok=True)
         path = os.path.join(directory, "{}.json".format(self.workload_id))
@@ -327,7 +317,6 @@ class ResolvedWorkload:
             })
         return sorted(out, key=lambda row: row["created_at"], reverse=True)
 
-    # ------------------------------------------------------------------
     def preview_rows(self) -> List[Dict[str, Any]]:
         """One row per lane for the preview table, with units spelled out."""
         rows = []
@@ -353,7 +342,6 @@ class ResolvedWorkload:
         return rows
 
 
-# ---------------------------------------------------------------------------
 def describe_speed(speed_kmh: float, limit_kmh: float) -> str:
     """One sentence about what a desired speed will actually do."""
     if speed_kmh >= limit_kmh:

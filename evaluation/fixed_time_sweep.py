@@ -1,43 +1,7 @@
-"""
-IntelliSignal
-evaluation/fixed_time_sweep.py
+"""Evaluate fixed-time plans using the native SUMO signal program.
 
-Measures a fixed-time signal plan by running SUMO's own traffic-light program,
-and sweeps the green duration to find the best plan for a scenario.
-
-Why this exists
----------------
-A fixed-time baseline must be run the way a fixed-time controller actually
-runs: as a traffic-light program inside SUMO, exactly like the Stage 1
-baseline. `simulation/run_simulation.py::run_scenario` already does that.
-
-The alternative - driving `agents.fixed_time_agent.FixedTimeAgent` through
-`IntelliSignalEnv` - does NOT produce the plan you asked for. The environment
-only decides at `decision_interval` boundaries and refuses a switch before
-`min_green`, so the green duration is quantised. With the project's 5 s cadence
-and 4 s yellow, a switch leaves 1 s of green served, so the reachable greens are
-{6, 11, 16, 21, ...}. A request for a 7-second green becomes an 11-second green.
-
-That is what went wrong in `output/dqn_stage4_20261120/stage4_eval.py`: its
-`fixed_time_tuned` row is an 11-second controller measured at ~36.8 s mean
-waiting, while the 7-second plan this module measures reaches ~12.7 s. See
-`output/dqn_stage4_20261120/CORRECTION.md`.
-
-Use this module for every fixed-time baseline. Use the environment only for
-controllers that are genuinely meant to decide at the environment's cadence.
-
-Command line
-------------
-    python evaluation/fixed_time_sweep.py --scenario heavy \
-        --greens 5,6,7,8,9,10,12,16,20,30 --seeds 3001,3002,3003 \
-        --out results/csv/heavy_fixed_time_sweep.csv
-
-    python evaluation/fixed_time_sweep.py --scenario heavy --greens 7 \
-        --seeds 6101-6120 --out out.csv
-
-Nothing in `results/csv/` is overwritten unless you point `--out` there
-yourself; the generated SUMO inputs use a private scenario name and are removed
-when the run finishes.
+A stepped controller rounds switches to its decision interval. Running the
+plan directly keeps each requested green duration exact.
 """
 
 from __future__ import annotations
@@ -69,7 +33,6 @@ SWEEP_SUFFIX = "_fixed_time_sweep"
 TUNED_GREEN_SECONDS: Dict[str, float] = {"moderate": 5.0, "heavy": 7.0}
 
 
-# ---------------------------------------------------------------------------
 def tuned_green(scenario: str) -> float:
     """The measured best fixed-time green for a scenario, in seconds."""
     try:
@@ -80,7 +43,6 @@ def tuned_green(scenario: str) -> float:
             .format(scenario))
 
 
-# ---------------------------------------------------------------------------
 def run_fixed_time_plan(scenario: str, green: float, seed: int,
                         duration: float = 1800.0,
                         yellow: Optional[float] = None,
@@ -162,7 +124,6 @@ def run_fixed_time_plan(scenario: str, green: float, seed: int,
     return row
 
 
-# ---------------------------------------------------------------------------
 def sweep(scenario: str, greens: Sequence[float], seeds: Sequence[int],
           duration: float = 1800.0, quiet: bool = True) -> List[Dict[str, object]]:
     """Run every (green, seed) combination and return the rows."""
@@ -174,7 +135,6 @@ def sweep(scenario: str, greens: Sequence[float], seeds: Sequence[int],
     return rows
 
 
-# ---------------------------------------------------------------------------
 def cleanup_generated_inputs(scenario: Optional[str] = None,
                              tag: str = "") -> None:
     """Remove the throwaway SUMO inputs this module generated.
@@ -196,7 +156,6 @@ def cleanup_generated_inputs(scenario: Optional[str] = None,
                 pass
 
 
-# ---------------------------------------------------------------------------
 def write_rows(rows: Iterable[Dict[str, object]], path: str) -> str:
     rows = list(rows)
     if not rows:
@@ -212,7 +171,6 @@ def write_rows(rows: Iterable[Dict[str, object]], path: str) -> str:
     return path
 
 
-# ---------------------------------------------------------------------------
 def parse_number_list(text: str) -> List[float]:
     """Accept "5,6,7" and "6101-6120" and mixtures of both."""
     values: List[float] = []
@@ -233,7 +191,6 @@ def parse_number_list(text: str) -> List[float]:
     return values
 
 
-# ---------------------------------------------------------------------------
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Measure fixed-time signal plans through SUMO's own TLS "

@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 3
-evaluation/compare_controllers.py
-
-FIXED-TIME vs DQN, on identical traffic.
+"""FIXED-TIME vs DQN, on identical traffic.
 
 Usage
 -----
@@ -88,7 +84,6 @@ CONTROLLER_LABELS = {
 BASELINE_CSV_DIR = os.path.join(PROJECT_ROOT, "results", "csv")
 
 
-# ===========================================================================
 def recorded_baseline(scenario: str) -> Optional[Dict[str, Any]]:
     """The Stage 1 baseline row from results/csv/, for reference only."""
     import pandas as pd
@@ -107,7 +102,6 @@ def recorded_baseline(scenario: str) -> Optional[Dict[str, Any]]:
     return row
 
 
-# ===========================================================================
 def compare(scenario: str = "moderate", model: Optional[str] = None,
             seeds: List[int] = None, duration: Optional[float] = None,
             results_dir: Optional[str] = None,
@@ -138,7 +132,7 @@ def compare(scenario: str = "moderate", model: Optional[str] = None,
 
     rows: List[Dict[str, Any]] = []
     for seed in seeds:
-        # --- fixed-time, on the files this seed builds ------------------
+        # fixed-time, on the files this seed builds
         fixed_summary, fixed_ts = run_fixed_time_episode(
             scenario, seed=seed, duration=duration)
         rows.append(fixed_summary)
@@ -146,7 +140,7 @@ def compare(scenario: str = "moderate", model: Optional[str] = None,
             save_run(fixed_summary, fixed_ts, results_dir,
                      "comparison_{}_fixed_time_seed{}".format(scenario, seed))
 
-        # --- the trained DQN, on the SAME files -------------------------
+        # the trained DQN, on the SAME files
         set_seeds(seed)
         dqn_summary, dqn_ts = run_agent_episode(
             scenario, agent, seed=seed, duration=duration, controller=DQN)
@@ -156,7 +150,7 @@ def compare(scenario: str = "moderate", model: Optional[str] = None,
             save_run(dqn_summary, dqn_ts, results_dir,
                      "comparison_{}_dqn_seed{}".format(scenario, seed))
 
-        # --- the untrained control, if asked for ------------------------
+        # the untrained control, if asked for
         if control is not None:
             set_seeds(seed)
             control_summary, control_ts = run_agent_episode(
@@ -219,7 +213,6 @@ def compare(scenario: str = "moderate", model: Optional[str] = None,
     return result
 
 
-# ===========================================================================
 def improvement_table(fixed: Dict[str, Dict[str, Optional[float]]],
                       dqn: Dict[str, Dict[str, Optional[float]]]
                       ) -> List[Dict[str, Any]]:
@@ -250,7 +243,6 @@ def improvement_table(fixed: Dict[str, Dict[str, Optional[float]]],
     return table
 
 
-# ===========================================================================
 def _write_aggregated(aggregates, directory: str, stem: str,
                       scenario: str) -> str:
     import pandas as pd
@@ -285,9 +277,7 @@ def _write_improvement(table, directory: str, stem: str, scenario: str) -> str:
     return path
 
 
-# ===========================================================================
 # console output
-# ===========================================================================
 def _print_header(scenario, model_path, agent, seeds, duration,
                   include_untrained) -> None:
     print("=" * 78)
@@ -368,7 +358,6 @@ def _print_comparison(result) -> None:
     print("=" * 78)
 
 
-# ===========================================================================
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="IntelliSignal Stage 3 - compare the fixed-time baseline "

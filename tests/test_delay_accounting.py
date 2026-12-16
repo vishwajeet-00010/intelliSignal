@@ -14,14 +14,9 @@ What is pinned here:
     assumed to agree
 """
 
-import os
-import sys
-
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from utils.delay_accounting import (METRICS_VERSION, account,  # noqa: E402
+from utils.delay_accounting import (METRICS_VERSION, account,
                                     cross_check, enable_tripinfo,
                                     read_tripinfo)
 
@@ -55,7 +50,6 @@ def write(tmp_path, text=TRIPINFO):
     return str(path)
 
 
-# ===========================================================================
 def test_tripinfo_is_parsed(tmp_path):
     trips = read_tripinfo(write(tmp_path))
     assert len(trips) == 2
@@ -74,7 +68,6 @@ def test_a_file_cut_off_mid_write_is_salvaged(tmp_path):
     assert len(trips) == 2
 
 
-# ===========================================================================
 def test_vehicles_that_never_entered_are_charged(tmp_path):
     """The whole point: 10 requested, 2 completed, 8 never got in."""
     trips = read_tripinfo(write(tmp_path))
@@ -187,7 +180,6 @@ def test_nothing_requested_does_not_divide_by_zero():
     assert result["completion_rate"] == 0.0
 
 
-# ===========================================================================
 def test_the_cross_check_notices_a_disagreement(tmp_path):
     trips = read_tripinfo(write(tmp_path))
     result = account(trips, [0.0, 10.0], run_end_s=100.0)
@@ -202,7 +194,6 @@ def test_the_cross_check_notices_a_disagreement(tmp_path):
         "is exactly what this is here to catch")
 
 
-# ===========================================================================
 def test_enabling_tripinfo_rewrites_only_the_generated_config(tmp_path):
     config = tmp_path / "x.sumocfg"
     config.write_text(

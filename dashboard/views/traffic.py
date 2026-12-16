@@ -1,16 +1,4 @@
-"""
-IntelliSignal
-dashboard/views/traffic.py
-
-What is on the road.
-
-Two ways in: a ready-made pattern, or traffic described lane by lane.
-Both end in the same thing - an explicit list of vehicles, each with its
-class, its lane, its turn and the second it arrives - which is what makes
-a comparison between two controllers a measurement rather than an
-estimate. Nothing here is a rate that SUMO will sample differently next
-time.
-"""
+"""Preview preset, custom and counted traffic before simulation."""
 
 from __future__ import annotations
 
@@ -26,20 +14,7 @@ from simulation.engine import (PRESET_ORDER, PRESETS, fleet_summary,
 
 
 def _use_preset(key: str) -> None:
-    """Switch to a ready-made pattern, from a button callback.
-
-    This has to be a callback rather than the body of an `if st.button`.
-    `preset` and `traffic_kind` are the keys of two sidebar widgets, and
-    the sidebar is drawn before the page, so by the time a card's button
-    is handled in the page body those widgets already exist this run and
-    Streamlit refuses the assignment outright - picking Off-peak in the
-    sidebar and then pressing "Use this" on another card crashed the app
-    with StreamlitWidgetAlreadyInstantiatedError.
-
-    A callback runs BEFORE the script re-executes, so neither widget has
-    been created yet and both may still be set. Streamlit reruns after a
-    click on its own, so there is no `st.rerun()` here either.
-    """
+    """Update the preset before Streamlit creates the sidebar widgets."""
     st.session_state["preset"] = key
     st.session_state["traffic_kind"] = "preset"
     # The previous pattern's runs do not belong to this one.
@@ -202,7 +177,6 @@ def _counted_panel():
                        seed=int(state.get("counted_seed") or 1))
 
 
-# ---------------------------------------------------------------------------
 def render(ctx: Dict[str, Any]) -> None:
     st.markdown("## Traffic")
 

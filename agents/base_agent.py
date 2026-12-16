@@ -1,45 +1,12 @@
-"""
-IntelliSignal - Dashboard stage
-agents/base_agent.py
-
-The decision-making layer's interface.
-
-IntelliSignal is built in layers:
-
-    presentation   Streamlit dashboard          (dashboard/)
-    decision       THIS LAYER                   (agents/)
-    environment    Gymnasium RL environment     (rl/)
-    communication  TraCI                        (SUMO's python API)
-    simulation     SUMO                         (sumo/)
-    evaluation     metrics                      (utils/metrics.py)
-
-Anything that decides which traffic-signal phase should be green implements
-`TrafficAgent`:
-
-    TrafficAgent
-       |-- FixedTimeAgent   the Stage 1 fixed-time plan      (rule-based)
-       |-- DQNAgent         learned Q-values, Stage 3        (neural network)
-
-Stage 3 added the second implementation and needed no change to this
-interface: `DQNAgent` answers `select_action` like any other agent. The one
-addition is `TrafficState.observation()`, because a learned agent reads the
-environment's full per-approach observation rather than the NS/EW summary -
-see the note on that method.
-
-A DQN agent is only usable when trained weights exist. `DQNAgent` raises
-`DQNModelNotFoundError` when asked to control a signal without them; it never
-falls back to the fixed-time controller while calling itself a DQN.
-"""
+"""Shared agent interface, traffic state and phase actions."""
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Tuple
 
-# ---------------------------------------------------------------------------
 # Action space
-# ---------------------------------------------------------------------------
 # An agent names the phase that should be green. This is kept here, in one
 # place, rather than scattered through the code.
 ACTION_NS_GREEN = 0
@@ -61,9 +28,7 @@ PHASE_NS = 0
 PHASE_EW = 1
 
 
-# ---------------------------------------------------------------------------
 # Two conventions, and the bridge between them
-# ---------------------------------------------------------------------------
 # This module uses PHASE SELECTION: "which phase should be green".
 # The Stage 2 RL environment (rl/action.py) uses KEEP / SWITCH: "hold the
 # current phase, or change it". Both are common in the literature and each is
@@ -92,9 +57,7 @@ def phase_action_to_env_action(desired_phase: int, current_phase: int) -> int:
     return ENV_ACTION_KEEP if desired_phase == current_phase else ENV_ACTION_SWITCH
 
 
-# ---------------------------------------------------------------------------
 # Traffic state
-# ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class TrafficState:
     """What an agent is allowed to look at when it decides.
@@ -121,7 +84,7 @@ class TrafficState:
     simulation_time: float = 0.0
     extra: Dict[str, Any] = field(default_factory=dict)
 
-    # -- convenience ----------------------------------------------------
+    # convenience
     @property
     def total_queue(self) -> float:
         return self.ns_queue + self.ew_queue
@@ -146,7 +109,7 @@ class TrafficState:
         "current_phase", "time_since_phase_change",
     )
 
-    # -- the DQN's own input, carried alongside -------------------------
+    # the DQN's own input, carried alongside
     def observation(self):
         """The Stage 2 10-number observation, when the caller supplied one.
 
@@ -161,7 +124,7 @@ class TrafficState:
         """
         return self.extra.get("observation")
 
-    # -- bridge from the Stage 2 RL environment -------------------------
+    # bridge from the Stage 2 RL environment
     @classmethod
     def from_env_info(cls, info: Dict[str, Any], observation=None) -> "TrafficState":
         """Build a TrafficState from the info dict of `rl.IntelliSignalEnv`.
@@ -196,9 +159,7 @@ class TrafficState:
         )
 
 
-# ---------------------------------------------------------------------------
 # The interface
-# ---------------------------------------------------------------------------
 class TrafficAgent(ABC):
     """Anything that decides which phase should be green.
 
@@ -218,13 +179,11 @@ class TrafficAgent(ABC):
     #: dashboard so that it never describes a rule-based controller as AI.
     is_learned: bool = False
 
-    # ------------------------------------------------------------------
     @abstractmethod
     def select_action(self, state: TrafficState) -> int:
         """Return ACTION_NS_GREEN or ACTION_EW_GREEN for the given state."""
         raise NotImplementedError
 
-    # ------------------------------------------------------------------
     def reset(self) -> None:
         """Clear any internal state at the start of an episode. Optional."""
 
@@ -252,7 +211,6 @@ class TrafficAgent(ABC):
             },
         }
 
-    # ------------------------------------------------------------------
     def env_action(self, state: TrafficState) -> int:
         """The agent's choice expressed as the RL environment's keep/switch."""
         return phase_action_to_env_action(self.select_action(state),

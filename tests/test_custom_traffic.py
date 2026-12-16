@@ -12,25 +12,21 @@ The contract these protect, in one line each:
 
 import os
 import re
-import sys
 
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from custom_traffic.builder import (build_route_file,  # noqa: E402
-                                    cleanup_workload_inputs, scenario_name,
-                                    vtype_id)
-from custom_traffic.network import (LANE_MOVEMENTS, LANE_SPEED_KMH,  # noqa: E402
+from custom_traffic.builder import (build_route_file,
+                                    cleanup_workload_inputs, scenario_name)
+from custom_traffic.network import (LANE_MOVEMENTS, LANE_SPEED_KMH,
                                     MOVEMENT_LANES, lane_id, lane_label,
                                     movements_for_lane, route_edges,
                                     verify_against_network)
-from custom_traffic.resolver import (MAX_VEHICLES_PER_LANE,  # noqa: E402
+from custom_traffic.resolver import (MAX_VEHICLES_PER_LANE,
                                      example_spec, resolve,
                                      workload_from_scenario)
-from custom_traffic.spec import (CustomSpec, LaneInput,  # noqa: E402
-                                 TURNS_AS_COUNTS, TURNS_AS_PERCENT)
-from custom_traffic.workload import (FROM_AUTO, FROM_DERIVED,  # noqa: E402
+from custom_traffic.spec import (CustomSpec, LaneInput,
+                                 TURNS_AS_PERCENT)
+from custom_traffic.workload import (FROM_AUTO, FROM_DERIVED,
                                      FROM_USER, ResolvedWorkload)
 
 
@@ -47,9 +43,7 @@ def spec_with(**lanes) -> CustomSpec:
     return spec
 
 
-# ===========================================================================
 # The road
-# ===========================================================================
 def test_lane_movements_match_the_sumo_network():
     """If the network is rebuilt differently, this is the test that says so."""
     assert verify_against_network() == []
@@ -82,9 +76,7 @@ def test_every_route_is_two_edges_of_the_real_network():
     assert route_edges("east", "straight") == "E2C C2W"
 
 
-# ===========================================================================
 # Blank, partial and explicit-zero forms
-# ===========================================================================
 def test_a_completely_blank_form_is_refused_with_an_explanation():
     result = resolve(CustomSpec.empty())
     assert not result.ok
@@ -156,9 +148,7 @@ def test_the_briefs_example_resolves():
     assert 300 <= result.workload.lane("east", 0).count <= 350
 
 
-# ===========================================================================
 # Reproducibility
-# ===========================================================================
 def test_the_same_form_always_resolves_the_same_way():
     spec = spec_with(east_0=dict(count_min=300, count_max=350),
                      north_1=dict())
@@ -199,9 +189,7 @@ def test_editing_one_lane_does_not_reshuffle_another():
             == second.workload.lane("east", 0).count)
 
 
-# ===========================================================================
 # Derived values and contradictions
-# ===========================================================================
 def test_the_rest_of_the_lane_is_spread_over_the_other_movements():
     """200 vehicles, 50 told to turn right -> 150 across the rest."""
     result = resolve(spec_with(
@@ -286,9 +274,7 @@ def test_an_absurd_vehicle_count_is_refused():
     assert result.errors[0].field == "count"
 
 
-# ===========================================================================
 # Arrival windows and speed
-# ===========================================================================
 def test_the_same_vehicles_over_different_windows_are_different_runs():
     """200 cars over 30 minutes is not 200 cars in the first 5 minutes."""
     spread = resolve(spec_with(north_0=dict(
@@ -340,9 +326,7 @@ def test_demand_above_what_a_lane_can_discharge_is_flagged():
                for warning in result.warnings)
 
 
-# ===========================================================================
 # The preview and the route file describe the same traffic
-# ===========================================================================
 def test_every_vehicle_is_on_a_lane_that_can_serve_its_route():
     workload = resolve(spec_with(
         north_0=dict(count=60), north_1=dict(count=60),
@@ -398,9 +382,7 @@ def test_a_workload_round_trips_through_json(tmp_path):
     assert restored.vehicles[0].to_dict() == workload.vehicles[0].to_dict()
 
 
-# ===========================================================================
 # Built-in scenarios as workloads, for Hybrid
-# ===========================================================================
 @pytest.mark.parametrize("scenario", ["moderate", "heavy"])
 def test_a_built_in_scenario_becomes_an_explicit_vehicle_list(scenario):
     workload = workload_from_scenario(scenario, duration_s=600.0)
@@ -421,9 +403,7 @@ def test_the_example_form_is_the_one_from_the_brief():
     assert resolve(spec).ok
 
 
-# ===========================================================================
 # Clean-up
-# ===========================================================================
 def test_generated_inputs_can_be_removed():
     workload = resolve(spec_with(north_0=dict(count=10))).workload
     name = scenario_name(workload, "_cleanup")
@@ -432,9 +412,7 @@ def test_generated_inputs_can_be_removed():
     assert removed >= 1
 
 
-# ===========================================================================
 # Generated inputs belong to exactly one run
-# ===========================================================================
 def test_cleanup_removes_this_tag_and_not_a_longer_one():
     """Two workers on the same workload must not delete each other's files.
 

@@ -1,15 +1,4 @@
-"""
-IntelliSignal
-dashboard/views/model.py
-
-Which model is in charge, why it is allowed to be, and what it cost to
-find out.
-
-The page is deliberately in that order. A trained controller is only
-worth anything if someone can say how it was chosen and what it was
-measured against, so the checks come before the results and the results
-come before the training curves.
-"""
+"""Show the registered networks, model checks and benchmark results."""
 
 from __future__ import annotations
 
@@ -304,7 +293,6 @@ def _training(record: Dict[str, Any]) -> None:
         "marks the checkpoint selected before final testing.")
 
 
-# ---------------------------------------------------------------------------
 def render(ctx: Dict[str, Any]) -> None:
     status = ctx["model_status"]
     record = status.get("record") or {}

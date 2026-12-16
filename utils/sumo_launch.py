@@ -1,32 +1,5 @@
-"""
-IntelliSignal
-utils/sumo_launch.py
-
-Starting SUMO so that the simulation a caller talks to is its own.
-
-`traci.start` finds a port by asking the operating system for a free one,
-closing it, and handing the number to a new SUMO process. Between the close
-and SUMO's own bind the port belongs to nobody, and on a machine running a
-dozen simulations at once - six training runs, a validation sweep and the
-test suite is an ordinary afternoon here - two processes are sometimes
-handed the same number. One SUMO then fails to bind and exits, and its
-client either dies with "Connection closed by SUMO" or, worse, connects to
-the OTHER process's simulation and quietly measures the wrong traffic.
-
-Three things make that go away:
-
-  * each process draws ports from its own small window, chosen from its
-    process id and placed below the operating system's dynamic range, so
-    two processes are not competing for the same numbers at all;
-  * a port is probed before it is used, and a failed start is retried on
-    the next port instead of being fatal;
-  * after connecting, the SUMO process this call launched must still be
-    alive. If it is not, the connection is to somebody else's simulation
-    and is dropped without being used.
-
-A connection left behind under the same label by a run that crashed is
-closed first. In a long-lived process such as the dashboard, that stale
-label would otherwise refuse every later run until the server restarted.
+"""Launch SUMO with per-process port selection and retry failed connections. Verify
+the child is still alive before accepting a TraCI connection.
 """
 
 from __future__ import annotations
@@ -57,7 +30,6 @@ class SumoStartError(RuntimeError):
     """SUMO could not be started and connected to."""
 
 
-# ---------------------------------------------------------------------------
 def window_base(pid: Optional[int] = None) -> int:
     """The first port of the window a process draws from."""
     pid = os.getpid() if pid is None else int(pid)
@@ -89,7 +61,6 @@ def next_port() -> int:
     return int(getFreeSocketPort())
 
 
-# ---------------------------------------------------------------------------
 def discard_connection(label: str, polite: bool = True) -> bool:
     """Drop whatever connection is registered under `label`.
 
@@ -126,7 +97,6 @@ def discard_connection(label: str, polite: bool = True) -> bool:
     return True
 
 
-# ---------------------------------------------------------------------------
 def start_sumo(command: Sequence[str], label: str, attempts: int = 4,
                connect_retries: int = 60, stdout=QUIET):
     """Start SUMO with `command` and return this process's connection to it.

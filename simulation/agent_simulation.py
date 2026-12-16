@@ -1,72 +1,21 @@
-"""
-IntelliSignal - Stage 3
-simulation/agent_simulation.py
-
-Runs ONE episode of the intersection under ONE controller, and measures it
-with the Stage 1 metrics collector.
-
-                    config/<scenario>.yaml
-                             |
-                rl.environment.episode_scenario_config()
-                             |
-                 the SAME generated SUMO input files
-                 (network + routes + demand + seed)
-                             |
-              +--------------+--------------+
-              |                             |
-       SUMO's own fixed-time         IntelliSignalEnv
-       program (Stage 1 plan)        driven by a TrafficAgent
-              |                             |
-              +--------------+--------------+
-                             |
-               utils.metrics.MetricsCollector
-                             |
-                    the same eight metrics
-
-Why both controllers live in one file
--------------------------------------
-This is the fairness guarantee of the whole comparison. Both functions below
-build their SUMO inputs with the *same* call, run the *same* number of
-simulated seconds, and are measured by the *same* collector class reading the
-*same* eight incoming lanes. The only difference between a fixed-time run and
-a DQN run is which code decides when the signal changes.
-
-What is NOT here
-----------------
-No metric is computed in this file. `utils/metrics.py` does that, exactly as
-it did for the Stage 1 baseline. No reward, observation, action or safety rule
-is defined here either - the agent-driven run goes through
-`rl.IntelliSignalEnv`, so a switch still passes through the Stage 1 yellow
-clearance and still honours min_green / max_green.
-
-Results policy
---------------
-Nothing in this file writes to results/csv/. That directory holds the
-recorded Stage 1 baseline. Callers pass their own directory
-(results/evaluation/, results/data/, ...) to `save_run()`.
-"""
+"""Run one controller episode and collect traffic metrics."""
 
 from __future__ import annotations
 
 import os
-import sys
 from typing import Any, Dict, List, Optional, Tuple
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from agents.base_agent import TrafficState                      # noqa: E402
-from rl.config import load_rl_config                            # noqa: E402
-from rl.environment import (IntelliSignalEnv,                    # noqa: E402
+from agents.base_agent import TrafficState
+from rl.config import load_rl_config
+from rl.environment import (IntelliSignalEnv,
                             episode_scenario_config)
-from simulation.run_simulation import (prepare_sumo_imports,     # noqa: E402
+from simulation.run_simulation import (prepare_sumo_imports,
                                        sumo_binary)
-from utils.config_loader import load_config                      # noqa: E402
-from utils.metrics import MetricsCollector                       # noqa: E402
-from utils.scenario_builder import (TLS_ID, TLS_PROGRAM_ID,      # noqa: E402
+from utils.config_loader import PROJECT_ROOT, load_config
+from utils.metrics import MetricsCollector
+from utils.scenario_builder import (TLS_ID, TLS_PROGRAM_ID,
                                     build_scenario)
-from utils.sumo_launch import start_sumo  # noqa: E402
+from utils.sumo_launch import start_sumo
 
 #: Controller identifiers used in every result CSV and chart.
 FIXED_TIME = "fixed_time"
@@ -89,9 +38,7 @@ RESULT_COLUMNS = [
 ]
 
 
-# ===========================================================================
 # helpers
-# ===========================================================================
 def episode_plan(scenario: str, duration: Optional[float] = None
                  ) -> Dict[str, Any]:
     """How long one episode is, in the units both controllers need.
@@ -162,9 +109,7 @@ def _finish(collector: MetricsCollector, scenario: str, controller: str,
     return summary
 
 
-# ===========================================================================
 # Fixed-time: SUMO runs the Stage 1 signal program itself
-# ===========================================================================
 def run_fixed_time_episode(scenario: str, seed: int = 42,
                            duration: Optional[float] = None,
                            quiet: bool = True,
@@ -179,7 +124,6 @@ def run_fixed_time_episode(scenario: str, seed: int = 42,
     on identical traffic.
     """
     prepare_sumo_imports()
-    import traci
 
     plan = episode_plan(scenario, duration)
     config = episode_scenario_config(
@@ -241,9 +185,7 @@ def _fixed_time_switches(plan: Dict[str, Any]) -> int:
     return int(plan["episode_duration"] // cycle) * 2
 
 
-# ===========================================================================
 # Agent-driven: the Stage 2 environment, decided by a TrafficAgent
-# ===========================================================================
 def run_agent_episode(scenario: str, agent, seed: int = 42,
                       duration: Optional[float] = None,
                       controller: str = DQN,
@@ -339,9 +281,7 @@ def run_agent_episode(scenario: str, agent, seed: int = 42,
     return summary, collector.timeseries
 
 
-# ===========================================================================
 # Saving
-# ===========================================================================
 def save_run(summary: Dict[str, Any], timeseries: List[Dict[str, Any]],
              directory: str, stem: str,
              write_timeseries: bool = True) -> Dict[str, str]:
@@ -374,9 +314,7 @@ def save_run(summary: Dict[str, Any], timeseries: List[Dict[str, Any]],
     return paths
 
 
-# ===========================================================================
 # Improvement percentages
-# ===========================================================================
 #: True when a SMALLER value is a better result.
 LOWER_IS_BETTER = {
     "average_waiting_time": True,

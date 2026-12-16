@@ -1,23 +1,4 @@
-"""
-IntelliSignal
-dashboard/charts.py
-
-The charts, all of them, in one place.
-
-Each one answers a question a viewer actually asks, and nothing is
-plotted that cannot be read off the simulation that produced it:
-
-    queue_over_time      when did traffic pile up, and on which arm
-    signal_timeline      what the signal showed, second by second
-    green_lengths        how long the greens were, and how they varied
-    delay_bars           which controller lost the least time
-    paired_bars          and whether it won on every pattern or on average
-    training_curve       how a model's validation score moved while it learned
-    fixed_grid           the whole grid of fixed plans that were measured
-
-Colours come from `dashboard/ui.py`, so north-south is the same blue
-here, in the junction drawing and in the tables.
-"""
+"""Build dashboard charts from measurements and training history."""
 
 from __future__ import annotations
 
@@ -46,7 +27,6 @@ def _base(chart: alt.Chart, height: int = 220) -> alt.Chart:
                              anchor="start", fontWeight=600))
 
 
-# ---------------------------------------------------------------------------
 def queue_over_time(series: Sequence[Dict[str, Any]], height: int = 210
                     ) -> Optional[alt.Chart]:
     """Vehicles halted on each axis, through the run."""
@@ -104,7 +84,6 @@ def queue_compare(runs: Dict[str, Sequence[Dict[str, Any]]],
         height)
 
 
-# ---------------------------------------------------------------------------
 def signal_timeline(greens: Sequence[Dict[str, Any]], height: int = 110
                     ) -> Optional[alt.Chart]:
     """Every green the signal showed, as a bar on a time axis."""
@@ -165,7 +144,6 @@ def green_lengths(greens: Sequence[Dict[str, Any]], min_green: float,
     return _base(bars + rules, height)
 
 
-# ---------------------------------------------------------------------------
 def delay_bars(rows: Sequence[Dict[str, Any]], height: int = 210,
                field: str = "delay",
                title: str = "delay per requested vehicle (s)"
@@ -214,7 +192,6 @@ def paired_bars(rows: Sequence[Dict[str, Any]], height: int = 210
         height)
 
 
-# ---------------------------------------------------------------------------
 def training_curve(history: Sequence[Dict[str, Any]], height: int = 220
                    ) -> Optional[alt.Chart]:
     """Validation delay against episode, with the selected point marked."""
@@ -286,7 +263,6 @@ def fixed_grid(grid: Sequence[Dict[str, Any]], height: int = 300
         height)
 
 
-# ---------------------------------------------------------------------------
 def arrivals(workload, height: int = 170) -> Optional[alt.Chart]:
     """When the traffic arrives, by approach - the shape of the demand."""
     vehicles = getattr(workload, "vehicles", None)

@@ -1,32 +1,6 @@
-"""
-IntelliSignal
-training/train_fleet.py
+"""Train each candidate and seed in a separate process and record the fleet manifest.
 
-Training every seed of both candidate families in one reproducible command.
-
-    python training/train_fleet.py --out output/holdout_20261207/runs \\
-        --episodes 320 --holdout
-
-Why this exists
----------------
-The twenty runs under `output/standard_20261125/runs` were launched by an
-ad-hoc shell loop that was never written down. That is fine until someone
-asks how the fleet was trained, and the honest answer is "roughly like
-this, probably". A benchmark whose training step cannot be re-run is a
-benchmark nobody can check.
-
-So: one command, recorded in the selection output, that trains the whole
-fleet and writes a manifest of what it did.
-
-Each run is its own process with a single torch thread, which is the
-fastest arrangement on a many-core machine - the per-episode work is a
-SUMO simulation, not a matrix multiply, so twenty single-threaded
-processes beat two twelve-threaded ones by a wide margin. Oversubscribing
-the cores slightly is deliberate: a run spends much of its time waiting on
-SUMO rather than computing.
-
-Nothing here decides anything about the model. Selection happens in
-`evaluation/select_profile_model.py`, afterwards and separately.
+Run evaluation/select_profile_model.py after all workers finish.
 """
 
 from __future__ import annotations
@@ -52,7 +26,6 @@ SEEDS = (42, 43, 44, 45, 46, 47, 48, 49, 50, 51)
 CANDIDATES = ("A", "B")
 
 
-# ---------------------------------------------------------------------------
 def plan(out_dir: str, candidates: Sequence[str] = CANDIDATES,
          seeds: Sequence[int] = SEEDS, **options) -> List[Dict[str, Any]]:
     """Every run the fleet will train, with its command line."""
@@ -161,7 +134,6 @@ def train_fleet(out_dir: str, candidates: Sequence[str] = CANDIDATES,
     return manifest
 
 
-# ---------------------------------------------------------------------------
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="output/fleet/runs")

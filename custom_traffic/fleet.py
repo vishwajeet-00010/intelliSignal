@@ -1,57 +1,8 @@
-"""
-IntelliSignal
-custom_traffic/fleet.py
-
-The vehicles on the road, and why a four-second green is not a plan.
-
-The problem this file exists to fix
------------------------------------
-Until now every vehicle in this project was one generic car:
-
-    accel 2.6 m/s2, length 5.0 m, no startup delay, 50 km/h
-
-That car begins moving the instant the signal turns green. Real ones do
-not. A driver takes about a second to react, the driver behind reacts to
-*them*, and the wave takes several seconds to reach the back of the
-queue. Those seconds are **startup lost time**, and on an Indian urban
-approach they are worth roughly 2-4 seconds of every green.
-
-With no startup lost time in the model, a four-second green looked
-efficient: four seconds of green produced nearly four seconds of
-discharge. With it modelled, a four-second green produces almost
-nothing - the queue has barely begun to move when the light changes.
-That is why the measured optimum used to be 7 s and why practitioners
-use 15 s and more.
-
-So the fix for "4 s greens are not practical" is not only to forbid them.
-It is to make the simulation agree.
-
-The Indian urban fleet
-----------------------
-Shares and parameters are set for a typical Indian city arterial:
-two-wheeler dominant, a meaningful share of three-wheelers, and buses
-that accelerate slowly and occupy a lot of stop line.
-
-    motorcycle  62 %   2.2 m   quick away, filters into small gaps
-    car         22 %   4.5 m
-    auto        11 %   3.2 m   three-wheeler, slower and lower top speed
-    bus          5 %  11.0 m   slow to start, long
-
-`tau` is the desired time headway and `startupDelay` is the pause before
-a stopped vehicle moves off; together they are what produce realistic
-saturation flow and startup lost time. The mix is expressed in PCU
-(passenger car units) as well as vehicle counts, because Indian capacity
-work is normally done in PCU and a lane that is fine for 600
-motorcycles is not fine for 600 buses.
-
-Nothing here changes `moderate` or `heavy`. Those scenarios keep their
-original single `car` type so every recorded number still reproduces;
-the fleet is opt-in through `traffic_model: indian_urban`.
-"""
+"""Vehicle classes, fleet shares, road space and startup delays for SUMO."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Dict, List, Sequence, Tuple
 
 #: The name used in a scenario file to ask for this fleet.
@@ -115,7 +66,6 @@ FLEETS: Dict[str, Tuple[VehicleClass, ...]] = {
 }
 
 
-# ---------------------------------------------------------------------------
 def get_fleet(name: str) -> Tuple[VehicleClass, ...]:
     try:
         return FLEETS[str(name or GENERIC)]
@@ -130,7 +80,6 @@ def fleet_of(config: Dict[str, Any]) -> Tuple[VehicleClass, ...]:
                                                        GENERIC))
 
 
-# ---------------------------------------------------------------------------
 def vtype_xml(vehicle: VehicleClass, speed_kmh: float = None,
               suffix: str = "") -> str:
     """One `<vType>` line.
@@ -156,7 +105,6 @@ def vtype_id(vehicle: VehicleClass, suffix: str = "") -> str:
     return "{}{}".format(vehicle.name, suffix)
 
 
-# ---------------------------------------------------------------------------
 def assign(count: int, fleet: Sequence[VehicleClass]) -> List[VehicleClass]:
     """Pick the vehicle class for each of `count` vehicles, deterministically.
 
@@ -194,7 +142,6 @@ def assign(count: int, fleet: Sequence[VehicleClass]) -> List[VehicleClass]:
     return out
 
 
-# ---------------------------------------------------------------------------
 def pcu_of(vehicles: Sequence[VehicleClass]) -> float:
     return sum(v.pcu for v in vehicles)
 

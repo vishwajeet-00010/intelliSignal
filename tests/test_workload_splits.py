@@ -18,16 +18,10 @@ must never share a vehicle schedule with another split, and the seed
 must actually change the traffic.
 """
 
-import os
-import sys
 
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from training.workload_library import (HOLDOUT_SHAPES, INTENSITY,  # noqa: E402
+from training.workload_library import (HOLDOUT_SHAPES, INTENSITY,
                                        SEED_BASE, SHAPES, SPLIT_SIZE,
                                        SPLIT_WALK, build,
                                        schedules_overlap, split)
@@ -45,9 +39,7 @@ def holdout_splits():
     return {name: split(name, holdout=True) for name in SPLITS}
 
 
-# ---------------------------------------------------------------------------
 # The seed has to mean something
-# ---------------------------------------------------------------------------
 def test_the_seed_changes_the_traffic():
     first = build("balanced", "moderate", 900.0, 1)
     second = build("balanced", "moderate", 900.0, 2)
@@ -90,9 +82,7 @@ def test_a_drawn_workload_still_varies_what_matters():
             != [v.vehicle_class for v in b.vehicles[:40]]), "fleet mix"
 
 
-# ---------------------------------------------------------------------------
 # The splits must not share traffic
-# ---------------------------------------------------------------------------
 def test_no_schedule_is_shared_between_splits(default_splits):
     shared = schedules_overlap(*default_splits.values())
     assert not shared, (
@@ -128,9 +118,7 @@ def test_the_default_split_covers_every_pattern_in_training(default_splits):
     assert trained == set(SHAPES)
 
 
-# ---------------------------------------------------------------------------
 # What the old splits actually were, so the correction is on the record
-# ---------------------------------------------------------------------------
 def test_the_old_splits_were_the_training_traffic():
     """The failure this module exists for, demonstrated.
 
@@ -176,9 +164,7 @@ def test_new_benchmark_traffic_was_never_in_the_old_training_set():
                 assert workload.schedule_id not in old_train, workload.name
 
 
-# ---------------------------------------------------------------------------
 # The identifier that makes all of this checkable
-# ---------------------------------------------------------------------------
 def test_the_schedule_id_ignores_the_seed_and_the_workload_id_does_not():
     first = build("burst", "light", 900.0, 5, vary=False)
     second = build("burst", "light", 900.0, 6, vary=False)
@@ -194,9 +180,7 @@ def test_the_schedule_id_changes_when_one_vehicle_moves():
     assert workload.schedule_id != before
 
 
-# ---------------------------------------------------------------------------
 # The traffic the dashboard demonstrates on
-# ---------------------------------------------------------------------------
 # The Method page tells the reader that the demonstration traffic is a
 # fourth set, "separate from all three", so a demonstration can never
 # accidentally be run on the evidence. Nothing checked that. These do.

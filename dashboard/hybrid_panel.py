@@ -1,19 +1,4 @@
-"""
-IntelliSignal - Dashboard
-dashboard/hybrid_panel.py
-
-Showing what Hybrid is doing, and what it decided.
-
-Two rules this panel exists to keep:
-
-  * **Say which plan is actually in force.** While the search is running the
-    signal is on the configured plan; afterwards it is on the tuned plan, or
-    on the DQN. Showing a decision before one exists would be the dashboard
-    inventing a result.
-  * **Report a measured loss only when a completed comparison supports it.**
-    If tuning or validation did not finish, the panel says so instead of
-    quoting a number from a comparison that never happened.
-"""
+"""Display Hybrid search progress and controller selection."""
 
 from __future__ import annotations
 
@@ -22,7 +7,6 @@ from typing import Any, Dict, Optional
 import streamlit as st
 
 
-# ---------------------------------------------------------------------------
 def progress(status: Dict[str, Any]) -> None:
     """The live state of a RUNNING search.
 
@@ -94,7 +78,6 @@ def _messages(status: Dict[str, Any]) -> None:
             st.code("\n".join(messages), language=None)
 
 
-# ---------------------------------------------------------------------------
 def decision(payload: Optional[Dict[str, Any]]) -> None:
     """The outcome, led by the one sentence that answers the question."""
     if not payload:
@@ -178,7 +161,6 @@ def decision(payload: Optional[Dict[str, Any]]) -> None:
             payload["model_path"], payload.get("model_source", "")))
 
 
-# ---------------------------------------------------------------------------
 def not_started(limits: Dict[str, Any]) -> None:
     """What Hybrid will do, before Run is pressed."""
     st.info(

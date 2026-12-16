@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 1
-scenario_builder.py
-
-Turns a scenario configuration (YAML) into the real SUMO input files:
+"""Turns a scenario configuration (YAML) into the real SUMO input files:
 
     config/<scenario>.yaml
             |
@@ -39,12 +35,10 @@ TLS_ID = "C"
 TLS_PROGRAM_ID = "fixed"
 WAUT_ID = "intelliSignal_waut"
 
-# --------------------------------------------------------------------------
 # Geometry of the intersection.
 #
 # For every approach: which edge the vehicle arrives on, and which edge it
 # leaves on for each turning movement.  A route is simply "<in edge> <out edge>".
-# --------------------------------------------------------------------------
 MOVEMENTS = {
     #            incoming   right    straight   left
     "north": ("N2C", {"right": "C2W", "straight": "C2S", "left": "C2E"}),
@@ -53,7 +47,6 @@ MOVEMENTS = {
     "west":  ("W2C", {"right": "C2S", "straight": "C2E", "left": "C2N"}),
 }
 
-# --------------------------------------------------------------------------
 # Traffic-light link indices produced by netconvert for this network.
 #
 # The junction has 16 controlled links, grouped by approach in this order:
@@ -64,7 +57,6 @@ MOVEMENTS = {
 #
 # "G" = protected green, "g" = permissive green (left turn must give way),
 # "y" = yellow, "r" = red.  One 4-character block per approach.
-# --------------------------------------------------------------------------
 _GREEN_BLOCK = "GGGg"
 _YELLOW_BLOCK = "yyyy"
 _RED_BLOCK = "rrrr"
@@ -98,9 +90,7 @@ def _ensure_dirs() -> None:
         os.makedirs(directory, exist_ok=True)
 
 
-# --------------------------------------------------------------------------
 # Traffic demand -> SUMO route file
-# --------------------------------------------------------------------------
 def build_routes(config: Dict[str, Any]) -> str:
     """Write sumo/routes/<scenario>.rou.xml and return its path."""
     _ensure_dirs()
@@ -137,7 +127,7 @@ def build_routes(config: Dict[str, Any]) -> str:
 
     # One flow per route, scaled by the demand of its approach
     lines.append("    <!-- Flows: vehicles per hour, taken from the YAML demand -->")
-    for approach, (_, outs) in MOVEMENTS.items():
+    for approach in MOVEMENTS:
         approach_vph = float(dem[approach])
         for turn in ("right", "straight", "left"):
             vph = approach_vph * float(ratios[turn])
@@ -157,9 +147,7 @@ def build_routes(config: Dict[str, Any]) -> str:
     return path
 
 
-# --------------------------------------------------------------------------
 # Signal timings -> SUMO additional file (fixed-time controller)
-# --------------------------------------------------------------------------
 def build_tls(config: Dict[str, Any]) -> str:
     """Write the fixed-time traffic-light program and return its path.
 
@@ -219,9 +207,7 @@ def build_tls(config: Dict[str, Any]) -> str:
     return path
 
 
-# --------------------------------------------------------------------------
 # SUMO configuration file
-# --------------------------------------------------------------------------
 def build_sumocfg(config: Dict[str, Any], route_file: str, tls_file: str) -> str:
     """Write sumo/config/<scenario>.sumocfg and return its path."""
     _ensure_dirs()

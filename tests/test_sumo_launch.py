@@ -12,26 +12,18 @@ that is probed before it is used, and a connection that is dropped
 rather than used when the SUMO it launched is not the one that answered.
 """
 
-import os
 import socket
-import sys
 
 import pytest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from utils import sumo_launch                                   # noqa: E402
-from utils.sumo_launch import (PORT_FLOOR, WINDOW, WINDOWS,     # noqa: E402
+from utils import sumo_launch
+from utils.sumo_launch import (PORT_FLOOR, WINDOW, WINDOWS,
                                SumoStartError, discard_connection,
                                next_port, port_is_free, start_sumo,
                                window_base)
 
 
-# ---------------------------------------------------------------------------
 # Ports
-# ---------------------------------------------------------------------------
 def test_a_process_draws_from_its_own_window():
     base = window_base()
     assert base == window_base(), "the window must not move during a run"
@@ -75,9 +67,7 @@ def test_next_port_falls_back_when_the_whole_window_is_busy(monkeypatch):
     assert next_port() == 45678
 
 
-# ---------------------------------------------------------------------------
 # Connections left behind
-# ---------------------------------------------------------------------------
 class FakeSocket:
     def __init__(self):
         self.closed = False
@@ -144,9 +134,7 @@ def test_a_connection_that_is_not_ours_is_dropped_without_closing_it():
         registry._connections.pop("pytest_other", None)
 
 
-# ---------------------------------------------------------------------------
 # Starting
-# ---------------------------------------------------------------------------
 def test_a_start_that_keeps_failing_says_so_and_names_the_command(monkeypatch):
     from traci.exceptions import FatalTraCIError
 
@@ -221,9 +209,7 @@ def test_sumo_chatter_is_discarded_unless_it_is_asked_for():
     assert sumo_launch.QUIET == subprocess.DEVNULL
 
 
-# ---------------------------------------------------------------------------
 # What this module exists for
-# ---------------------------------------------------------------------------
 def test_a_port_clash_is_absorbed_rather_than_ending_the_run():
     """The failure this module was written for, reproduced.
 

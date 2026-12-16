@@ -1,63 +1,8 @@
-"""
-IntelliSignal
-rl/timing_profile.py
-
-The operational timing rules a controller must obey.
-
-A profile is a named set of limits that every controller - fixed-time,
-actuated, pressure-based or learned - is held to. It exists so that a
-comparison is fair by construction: you cannot accidentally measure a
-learned controller that is allowed 4 s greens against a fixed plan that is
-not.
-
-    min_green       the shortest green the signal may show
-    max_green       the longest
-    durations       the menu a duration-choosing controller picks from
-    max_red_factor  a group's continuous red may not exceed this many times
-                    its own preceding completed green
-
-Two profiles ship with the project.
-
-RESPONSIVE (4-20 s)
-    What every model up to 23 Nov 2026 was trained with. On this junction
-    it is genuinely the better-performing regime: clearance is only 4 s and
-    demand is modest, so short cycles win. The measured optima are
-    north-south 7 s / east-west 6 s on heavy (5.754 s mean waiting) and
-    6 s / 4 s on moderate (2.761 s).
-
-STANDARD (15-30 s)
-    Conventional signal practice - long enough for a pedestrian phase and
-    for drivers to expect it. It is the more realistic profile and it is
-    markedly more expensive on this junction. Measured over a full sweep of
-    every plan with both greens in 15-30 s, seeds 6101-6102:
-
-        heavy     best is ns 18 / ew 15 -> 42.50 s   (against 5.754 s)
-        moderate  best is ns 15 / ew 15 ->  5.57 s   (against 2.761 s)
-
-    That 7.4x is the price of the profile, not a defect in any controller.
-    It is reported rather than hidden, and the two profiles are never
-    compared with each other.
-
-The red limit
--------------
-`max_red_factor` is an upper bound, never a required wait. On a two-group
-junction it is also provably slack: a group's red runs from the end of its
-own yellow to the start of its next green, which is exactly
-
-    other group's green + other group's yellow
-
-so the worst case is `max_green + yellow`. Under STANDARD that is
-30 + 4 = 34 s against a tightest limit of 4 x 15 = 60 s - it can never
-bind. `red_limit_analysis()` returns that arithmetic so a report can state
-it rather than imply the rule is doing work.
-
-Under RESPONSIVE the same rule *can* bind (4 x 4 = 16 s against a worst
-case of 20 + 4 = 24 s), which is why it is enforced rather than assumed.
-"""
+"""Green duration choices and timing limits shared by all controllers."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Dict, Optional, Sequence, Tuple
 
 RESPONSIVE = "responsive"
@@ -75,7 +20,6 @@ class TimingProfile:
     max_red_factor: float = 4.0
     description: str = ""
 
-    # ------------------------------------------------------------------
     def __post_init__(self) -> None:
         if self.min_green <= 0:
             raise ValueError("min_green must be positive.")
@@ -98,7 +42,6 @@ class TimingProfile:
         if self.max_red_factor <= 0:
             raise ValueError("max_red_factor must be positive.")
 
-    # ------------------------------------------------------------------
     def max_red_seconds(self, preceding_green: float) -> float:
         """The longest continuous red allowed after a green of that length.
 
@@ -117,7 +60,6 @@ class TimingProfile:
         """
         return self.max_red_factor * self.min_green
 
-    # ------------------------------------------------------------------
     def red_limit_analysis(self, yellow: float,
                            all_red: float = 0.0) -> Dict[str, Any]:
         """Whether the red limit can ever bind on a two-group junction."""
@@ -143,7 +85,6 @@ class TimingProfile:
                         else "can never bind on this junction")),
         }
 
-    # ------------------------------------------------------------------
     @property
     def cycle_range(self) -> Tuple[float, float]:
         return (2 * self.min_green, 2 * self.max_green)
@@ -181,7 +122,6 @@ class TimingProfile:
                     self.max_red_factor))
 
 
-# ---------------------------------------------------------------------------
 PROFILES: Dict[str, TimingProfile] = {
     # The operating profile is listed first, so nothing that takes the
     # first entry can end up with the historical one.

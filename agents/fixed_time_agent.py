@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Dashboard stage
-agents/fixed_time_agent.py
-
-The Stage 1 fixed-time controller, expressed through the `TrafficAgent`
+"""The Stage 1 fixed-time controller, expressed through the `TrafficAgent`
 interface.
 
 This is a real, working implementation - not a placeholder. It reproduces the
@@ -48,7 +44,6 @@ class FixedTimeAgent(TrafficAgent):
         self.yellow = float(yellow)
         self.all_red = float(all_red)
 
-    # ------------------------------------------------------------------
     @classmethod
     def from_config(cls, scenario_config: Dict[str, Any]) -> "FixedTimeAgent":
         """Build the agent from a scenario YAML dictionary."""
@@ -56,14 +51,12 @@ class FixedTimeAgent(TrafficAgent):
         return cls(ns_green=signal["ns_green"], ew_green=signal["ew_green"],
                    yellow=signal["yellow"], all_red=signal.get("all_red", 0.0))
 
-    # ------------------------------------------------------------------
     @property
     def cycle_time(self) -> float:
         """One full cycle, in seconds."""
         return (self.ns_green + self.yellow + self.all_red
                 + self.ew_green + self.yellow + self.all_red)
 
-    # ------------------------------------------------------------------
     def select_action(self, state: TrafficState) -> int:
         """Keep the current phase until its green time is used up, then swap.
 
@@ -78,7 +71,6 @@ class FixedTimeAgent(TrafficAgent):
             return ACTION_EW_GREEN if state.current_phase == PHASE_NS else ACTION_NS_GREEN
         return ACTION_NS_GREEN if state.current_phase == PHASE_NS else ACTION_EW_GREEN
 
-    # ------------------------------------------------------------------
     def explain(self, state: TrafficState) -> Dict[str, Any]:
         action = self.select_action(state)
         green_time = (self.ns_green if state.current_phase == PHASE_NS
@@ -104,7 +96,6 @@ class FixedTimeAgent(TrafficAgent):
             },
         }
 
-    # ------------------------------------------------------------------
     def phase_at(self, simulation_time: float) -> int:
         """Which direction has green at a given time in the cycle.
 

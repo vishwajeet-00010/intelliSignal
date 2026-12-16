@@ -1,8 +1,4 @@
-"""
-IntelliSignal - Stage 1
-build_network.py
-
-Rebuilds sumo/network/intersection.net.xml from the three SUMO source files
+"""Rebuilds sumo/network/intersection.net.xml from the three SUMO source files
 (nodes, edges, connections) using netconvert.
 
 The generated network file is committed with the project, so this script only

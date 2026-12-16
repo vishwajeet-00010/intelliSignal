@@ -1,33 +1,7 @@
-"""
-IntelliSignal
-evaluation/promote_profile_model.py
+"""Register a timing-profile model and its measured advantage over fixed time.
 
-Registers the model for a timing profile.
-
-    python evaluation/promote_profile_model.py --profile standard \\
-        --model output/run/models/best.pt \\
-        --result output/run/compare_standard.json \\
-        --selected-on validation
-
-Three gates, each of which has caught a real mistake in this project:
-
-1. **The checkpoint must fit the profile.** A menu outside the profile's
-   green limits is refused. A 4 s-green policy under a 15 s minimum is
-   not a cautious fallback, it is an invalid controller.
-
-2. **The measurement must show it winning.** A promotion needs a results
-   file in which the model beats the tuned fixed plan. Promoting against
-   a mislabelled baseline has happened here before - see
-   `output/dqn_stage4_20261120/CORRECTION.md`.
-
-3. **The selection must not have been made on the reported split.**
-   `--selected-on` is recorded, and promoting a model chosen on the test
-   split needs `--force` and says so in the record.
-
-The record is written to `profile_models` in `models/active_models.json`,
-which is separate from both `active_models` (the Stage 3 KEEP/SWITCH
-models the dashboard reads) and `phase_duration_models` (the per-scenario
-duration models). Nothing that reads those two changes behaviour.
+The checkpoint must fit the timing profile. Selecting on the test split or
+promoting a losing model requires an explicit override.
 """
 
 from __future__ import annotations
