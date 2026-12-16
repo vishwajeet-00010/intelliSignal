@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+from tempfile import TemporaryDirectory
 
 import pytest
 
@@ -12,12 +13,19 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_configure(config):
-    config.addinivalue_line(
-        "markers", "sumo: starts a real SUMO simulation, so it is slow")
-    config.addinivalue_line(
-        "markers", "legacy: covers Stage 1-3, which the current product "
-                   "does not use but still ships as reproducible evidence")
+    """Choose a private Windows temp folder before pytest creates its factory."""
+    if (sys.platform != "win32" or config.option.basetemp is not None
+            or os.environ.get("PYTEST_DEBUG_TEMPROOT")):
+        return
+
+    scratch = config.rootpath / "tmp"
+    scratch.mkdir(exist_ok=True)
+    session = TemporaryDirectory(prefix="pytest-", dir=scratch)
+    config.add_cleanup(session.cleanup)
+    # pytest clears --basetemp, so give it only a new child of this session.
+    config.option.basetemp = os.path.join(session.name, "run")
 
 
 @pytest.fixture(autouse=True, scope="session")

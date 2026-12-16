@@ -1,8 +1,6 @@
 # Exact package snapshot for the dashboard on Windows, Python 3.12.13.
 # SUMO binaries and Python bindings were 1.28.0; PyTorch was 2.15.0.
-# Recreate this project environment with:
-#   py -3.12 -m venv .venv
-#   .venv\Scripts\python.exe -m pip install -r requirements-win-py312.lock
+# Run .\setup-windows.cmd from the project root to recreate this environment.
 # This lock is platform-specific. Keep requirements.txt as the portable
 # minimum-version declaration for other operating systems.
 altair==6.3.0

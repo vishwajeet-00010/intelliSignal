@@ -6,13 +6,12 @@ IntelliSignal simulates a four-way junction in SUMO. The dashboard lets you comp
 
 ## Run the dashboard
 
-On Windows, use Python 3.12 and PowerShell.
+On Windows, install Python 3.12 and open PowerShell. Setup finds Python 3.12 on your PATH or through the Windows Python launcher, creates or reuses `.venv`, and installs the pinned packages.
 
 ```powershell
 git clone https://github.com/vishwajeet-00010/intelliSignal.git
 cd intelliSignal
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-win-py312.lock
+.\setup-windows.cmd
 .\.venv\Scripts\python.exe -m streamlit run dashboard.py
 ```
 
@@ -52,6 +51,8 @@ The December 16, 2026 comparison replaces an earlier benchmark that reused train
 [Street and schedule results](output/holdout_20261216/verified_results.json) · [Model selection](output/holdout_20261216/selection/selection.json) · [Individual runs](output/holdout_20261216/selection/selection_rows.json)
 
 ## Development
+
+On Windows, run `.\.venv\Scripts\python.exe -m pytest` from the project root. Each run gets its own temporary folder under `tmp/` unless you specify a different location.
 
 Run these commands from the project root with the virtual environment activated. The comparison uses the included checkpoints and writes to a separate folder.
 
